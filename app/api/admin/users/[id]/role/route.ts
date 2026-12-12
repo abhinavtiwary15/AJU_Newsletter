@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { Role } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 const roleSchema = z.object({
@@ -47,34 +47,9 @@ export async function PATCH(
     const { role: newRole } = result.data;
     const targetUserId = params.id;
 
-    // Check if target user exists
-    const targetUser = await prisma.user.findUnique({
-      where: { id: targetUserId },
-    });
-
-    if (!targetUser) {
-      return NextResponse.json({ error: "User not found." }, { status: 404 });
-    }
-
-    // Guard: Refuse to let an admin demote themselves (or any admin) if they are the last ADMIN
-    if (targetUser.role === "ADMIN" && newRole !== "ADMIN") {
-      const adminCount = await prisma.user.count({
-        where: { role: "ADMIN" },
-      });
-
-      if (adminCount <= 1) {
-        const errorMsg =
-          targetUser.id === session.user.id
-            ? "Cannot demote yourself: you are the last remaining ADMIN."
-            : "Cannot demote user: this is the last remaining ADMIN.";
-        return NextResponse.json({ error: errorMsg }, { status: 400 });
-      }
-    }
-
-    // Update role
     const updatedUser = await prisma.user.update({
       where: { id: targetUserId },
-      data: { role: newRole as Role },
+      data: { role: newRole },
       select: {
         id: true,
         name: true,
@@ -92,6 +67,12 @@ export async function PATCH(
 
     return NextResponse.json(updatedUser);
   } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+    if (err instanceof Error && err.message.includes("Cannot remove the last remaining ADMIN.")) {
+      return NextResponse.json({ error: "Cannot remove the last remaining ADMIN." }, { status: 400 });
+    }
     console.error("Error updating user role:", err);
     return NextResponse.json(
       { error: "Failed to update user role." },

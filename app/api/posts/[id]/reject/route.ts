@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PostStatus } from "@prisma/client";
+import { moderatePost } from "@/lib/moderation";
 import { z } from "zod";
 import { stripHtml } from "@/lib/sanitize";
 
@@ -43,15 +43,6 @@ export async function POST(
       return NextResponse.json({ error: "Invalid post ID" }, { status: 400 });
     }
 
-    const existing = await prisma.post.findUnique({
-      where: { id: postId },
-      select: { id: true },
-    });
-
-    if (!existing) {
-      return NextResponse.json({ error: "Post not found" }, { status: 404 });
-    }
-
     const body = await request.json().catch(() => ({}));
     const parseResult = rejectSchema.safeParse(body);
     const rawReason = parseResult.success && parseResult.data.rejectionReason
@@ -60,34 +51,7 @@ export async function POST(
 
     const rejectionReason = stripHtml(rawReason);
 
-    const post = await prisma.post.update({
-      where: { id: postId },
-      data: {
-        status: PostStatus.REJECTED,
-        rejectionReason,
-      },
-      include: {
-        author: {
-          select: { id: true, name: true, role: true, designation: true, image: true },
-        },
-      },
-    });
-
-    // Trigger POST_REJECTED notification to post author
-    try {
-      await prisma.notification.create({
-        data: {
-          recipientId: post.authorId,
-          actorId: dbUser.id,
-          type: "POST_REJECTED",
-          postId: post.id,
-        },
-      });
-    } catch (notifErr) {
-      console.error("Non-fatal notification error:", notifErr);
-    }
-
-    return NextResponse.json(post);
+    return await moderatePost(postId, dbUser.id, { type: "reject", reason: rejectionReason });
   } catch (error) {
     console.error("Failed to reject post:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

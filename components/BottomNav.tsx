@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -24,13 +25,10 @@ export default function BottomNav() {
             : "text-on-surface-variant hover:text-primary opacity-80 hover:opacity-100"
         }`}
       >
-        <span
-          className={`material-symbols-outlined text-[20px] ${
+        <Icon name="home"
+          className={`text-[20px] ${
             isHome ? "icon-fill" : ""
-          }`}
-        >
-          home
-        </span>
+          }`} />
         Home
       </Link>
 
@@ -42,13 +40,10 @@ export default function BottomNav() {
             : "text-primary hover:opacity-90"
         }`}
       >
-        <span
-          className={`material-symbols-outlined text-[26px] ${
+        <Icon name="add_circle"
+          className={`text-[26px] ${
             isPost ? "icon-fill" : ""
-          }`}
-        >
-          add_circle
-        </span>
+          }`} />
         Post
       </Link>
 
@@ -60,13 +55,10 @@ export default function BottomNav() {
             : "text-on-surface-variant hover:text-primary opacity-80 hover:opacity-100"
         }`}
       >
-        <span
-          className={`material-symbols-outlined text-[20px] ${
+        <Icon name="notifications"
+          className={`text-[20px] ${
             isNotifications ? "icon-fill" : ""
-          }`}
-        >
-          notifications
-        </span>
+          }`} />
         Notifications
       </Link>
 
@@ -78,13 +70,10 @@ export default function BottomNav() {
             : "text-on-surface-variant hover:text-primary opacity-80 hover:opacity-100"
         }`}
       >
-        <span
-          className={`material-symbols-outlined text-[20px] ${
+        <Icon name="calendar_month"
+          className={`text-[20px] ${
             isEvents ? "icon-fill" : ""
-          }`}
-        >
-          calendar_month
-        </span>
+          }`} />
         Events
       </Link>
     </nav>

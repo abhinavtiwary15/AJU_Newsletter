@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -155,9 +156,7 @@ export default function AdminQueuePage() {
   if (sessionStatus === "loading") {
     return (
       <div className="min-h-screen bg-surface-container-low flex items-center justify-center">
-        <span className="material-symbols-outlined text-[36px] text-primary animate-spin">
-          progress_activity
-        </span>
+        <Icon name="progress_activity" className="text-[36px] text-primary animate-spin" />
       </div>
     );
   }
@@ -173,7 +172,7 @@ export default function AdminQueuePage() {
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="material-symbols-outlined text-[24px] text-primary">admin_panel_settings</span>
+              <Icon name="admin_panel_settings" className="text-[24px] text-primary" />
               <h1 className="font-headline-md text-xl md:text-2xl font-bold text-on-surface">
                 Department Newsletter Approval Queue
               </h1>
@@ -188,11 +187,11 @@ export default function AdminQueuePage() {
         {actionMessage && (
           <div className="mb-6 p-4 bg-primary-container/30 text-on-primary-container border border-primary/30 rounded-lg text-xs font-semibold flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+              <Icon name="check_circle" className="text-[18px] text-primary" />
               <span>{actionMessage}</span>
             </div>
-            <button onClick={() => setActionMessage(null)} className="hover:opacity-80 p-1">
-              <span className="material-symbols-outlined text-[16px]">close</span>
+            <button aria-label="Dismiss moderation notice" onClick={() => setActionMessage(null)} className="hover:opacity-80 p-1">
+              <Icon name="close" className="text-[16px]" />
             </button>
           </div>
         )}
@@ -200,13 +199,13 @@ export default function AdminQueuePage() {
         {/* Error Banner */}
         {errorMessage && (
           <div className="mb-6 p-4 bg-error-container text-on-error-container border border-error/30 rounded-lg text-xs font-semibold flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <Icon name="error" className="text-[18px]" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Tab Controls: Pending Queue vs Approved Posts */}
-        <div className="flex items-center gap-2 mb-6 border-b border-outline-variant pb-2">
+        <div className="flex flex-wrap items-center gap-2 mb-6 border-b border-outline-variant pb-2">
           <button
             onClick={() => setActiveTab("PENDING")}
             className={`px-4 py-2 rounded-lg text-xs font-label-bold flex items-center gap-2 transition-all ${
@@ -215,7 +214,7 @@ export default function AdminQueuePage() {
                 : "bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">pending_actions</span>
+            <Icon name="pending_actions" className="text-[18px]" />
             Pending Submissions
           </button>
 
@@ -227,16 +226,16 @@ export default function AdminQueuePage() {
                 : "bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low"
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">verified</span>
+            <Icon name="verified" className="text-[18px]" />
             Approved Posts
           </button>
 
           {session?.user && (session.user as { role?: string }).role === "ADMIN" && (
             <Link
               href="/admin/users"
-              className="ml-auto px-4 py-2 rounded-lg text-xs font-label-bold flex items-center gap-2 bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all"
+              className="sm:ml-auto px-4 py-2 rounded-lg text-xs font-label-bold flex items-center gap-2 bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all"
             >
-              <span className="material-symbols-outlined text-[18px]">manage_accounts</span>
+              <Icon name="manage_accounts" className="text-[18px]" />
               Manage Users
             </Link>
           )}
@@ -258,9 +257,7 @@ export default function AdminQueuePage() {
           </div>
         ) : posts.length === 0 ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">
-              task_alt
-            </span>
+            <Icon name="task_alt" className="text-[48px] text-on-surface-variant/40" />
             <h3 className="text-base font-bold text-on-surface">
               {activeTab === "PENDING"
                 ? "No pending submissions in queue"
@@ -307,7 +304,7 @@ export default function AdminQueuePage() {
                     </span>
                     {post.isAnnouncement && (
                       <span className="text-xs font-label-bold px-2.5 py-1 rounded-full border bg-amber-100 text-amber-900 border-amber-300 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px] icon-fill text-amber-700">campaign</span>
+                        <Icon name="campaign" className="text-[14px] icon-fill text-amber-700" />
                         Announcement
                       </span>
                     )}
@@ -316,44 +313,44 @@ export default function AdminQueuePage() {
 
                 {/* Content */}
                 <div className="flex flex-col gap-1">
-                  <h3 className="font-headline-md text-base font-bold text-on-surface">{post.title}</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">{post.description}</p>
+                  <h3 className="font-headline-md text-base font-bold text-on-surface break-words">{post.title}</h3>
+                  <p className="text-xs text-on-surface-variant leading-relaxed break-words">{post.description}</p>
 
                   {post.type === "EVENT" && post.event && (
-                    <div className="mt-2 p-3 bg-tertiary-container/20 border border-tertiary-container/30 rounded-lg text-xs flex items-center gap-4">
+                    <div className="mt-2 p-3 bg-tertiary-container/20 border border-tertiary-container/30 rounded-lg text-xs flex flex-wrap items-center gap-3">
                       <div className="flex items-center gap-1.5 text-tertiary font-bold">
-                        <span className="material-symbols-outlined text-[16px]">calendar_month</span>
+                        <Icon name="calendar_month" className="text-[16px]" />
                         <span>{new Date(post.event.eventDate).toLocaleString()}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-on-surface-variant">
-                        <span className="material-symbols-outlined text-[16px]">location_on</span>
-                        <span>{post.event.venue}</span>
+                      <div className="flex min-w-0 max-w-full items-center gap-1.5 text-on-surface-variant">
+                        <Icon name="location_on" className="text-[16px]" />
+                        <span className="min-w-0 break-words">{post.event.venue}</span>
                       </div>
                     </div>
                   )}
                 </div>
 
                 {/* Actions Row */}
-                <div className="flex items-center justify-between border-t border-outline-variant/60 pt-3 mt-1">
+                <div className="flex flex-wrap gap-2 items-center justify-between border-t border-outline-variant/60 pt-3 mt-1">
                   <span className="text-[11px] text-on-surface-variant">
                     Submitted: {new Date(post.createdAt).toLocaleDateString()}
                   </span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {activeTab === "PENDING" ? (
                       <>
                         <button
                           onClick={() => handleReject(post.id)}
                           className="px-3.5 py-1.5 rounded-full border border-error/40 text-error hover:bg-error-container/30 text-xs font-label-bold transition-colors flex items-center gap-1"
                         >
-                          <span className="material-symbols-outlined text-[16px]">close</span>
+                          <Icon name="close" className="text-[16px]" />
                           Reject
                         </button>
                         <button
                           onClick={() => handleApprove(post.id)}
                           className="px-4 py-1.5 rounded-full bg-primary text-on-primary hover:bg-primary-container text-xs font-label-bold transition-colors shadow-sm flex items-center gap-1"
                         >
-                          <span className="material-symbols-outlined text-[16px]">check</span>
+                          <Icon name="check" className="text-[16px]" />
                           Approve Post
                         </button>
                       </>
@@ -364,7 +361,7 @@ export default function AdminQueuePage() {
                             onClick={() => handleAnnounce(post.id)}
                             className="px-4 py-1.5 rounded-full bg-amber-600 text-white hover:bg-amber-700 text-xs font-label-bold transition-all shadow-sm flex items-center gap-1"
                           >
-                            <span className="material-symbols-outlined text-[16px]">campaign</span>
+                            <Icon name="campaign" className="text-[16px]" />
                             Mark as Announcement
                           </button>
                         )}

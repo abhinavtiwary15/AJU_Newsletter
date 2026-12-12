@@ -55,9 +55,10 @@ export async function POST(req: NextRequest) {
 
     // Atomically consume token and update password + passwordChangedAt
     const updated = await prisma.$transaction(async (tx) => {
+      const now = new Date();
       const consumed = await tx.authToken.updateMany({
-        where: { id: tokenRecord.id, usedAt: null },
-        data: { usedAt: new Date() },
+        where: { id: tokenRecord.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
       });
 
       if (consumed.count !== 1) {

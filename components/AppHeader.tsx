@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useRef, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
@@ -87,13 +88,10 @@ export default function AppHeader() {
             }`}
             href="/"
           >
-            <span
-              className={`material-symbols-outlined ${
+            <Icon name="home"
+              className={`${
                 isHomeActive ? "icon-fill" : ""
-              }`}
-            >
-              home
-            </span>
+              }`} />
             <span className="font-label-bold text-label-bold mt-1">Home</span>
           </Link>
           <Link
@@ -104,13 +102,10 @@ export default function AppHeader() {
             }`}
             href="/events"
           >
-            <span
-              className={`material-symbols-outlined ${
+            <Icon name="calendar_month"
+              className={`${
                 isEventsActive ? "icon-fill" : ""
-              }`}
-            >
-              calendar_month
-            </span>
+              }`} />
             <span className="font-label-bold text-label-bold mt-1">Events</span>
           </Link>
           <Link
@@ -121,13 +116,10 @@ export default function AppHeader() {
             }`}
             href="/posts/create"
           >
-            <span
-              className={`material-symbols-outlined ${
+            <Icon name="add_box"
+              className={`${
                 isCreateActive ? "icon-fill" : ""
-              }`}
-            >
-              add_box
-            </span>
+              }`} />
             <span className="font-label-bold text-label-bold mt-1">
               Create Post
             </span>
@@ -140,13 +132,10 @@ export default function AppHeader() {
             }`}
             href="/notifications"
           >
-            <span
-              className={`material-symbols-outlined ${
+            <Icon name="notifications"
+              className={`${
                 isNotificationsActive ? "icon-fill" : ""
-              }`}
-            >
-              notifications
-            </span>
+              }`} />
             <span className="font-label-bold text-label-bold mt-1">
               Notifications
             </span>
@@ -163,9 +152,7 @@ export default function AppHeader() {
               className="hidden lg:flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-label-bold bg-primary text-on-primary hover:bg-primary-container transition-all shadow-sm"
               title="Admin Approval Queue"
             >
-              <span className="material-symbols-outlined text-[16px]">
-                admin_panel_settings
-              </span>
+              <Icon name="admin_panel_settings" className="text-[16px]" />
               Admin Queue
             </Link>
           )}
@@ -227,9 +214,7 @@ export default function AppHeader() {
                     onClick={() => setIsDropdownOpen(false)}
                     className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px] text-primary">
-                      account_circle
-                    </span>
+                    <Icon name="account_circle" className="text-[18px] text-primary" />
                     My Profile
                   </Link>
 
@@ -239,9 +224,7 @@ export default function AppHeader() {
                       onClick={() => setIsDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[18px] text-primary">
-                        admin_panel_settings
-                      </span>
+                      <Icon name="admin_panel_settings" className="text-[18px] text-primary" />
                       Admin Queue
                     </Link>
                   )}
@@ -252,9 +235,7 @@ export default function AppHeader() {
                       onClick={() => setIsDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[18px] text-primary">
-                        manage_accounts
-                      </span>
+                      <Icon name="manage_accounts" className="text-[18px] text-primary" />
                       Manage Users
                     </Link>
                   )}
@@ -273,9 +254,7 @@ export default function AppHeader() {
                     }}
                     className="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#ba1a1a] hover:bg-[#ba1a1a]/10 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px] text-[#ba1a1a]">
-                      logout
-                    </span>
+                    <Icon name="logout" className="text-[18px] text-[#ba1a1a]" />
                     Sign out
                   </button>
                 </div>

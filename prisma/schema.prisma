@@ -84,6 +84,12 @@ model User {
   sessions Session[]
 }
 
+// Maintained by PostgreSQL to serialize changes to the administrator count.
+model AdminRoleGuard {
+  id         Int @id
+  adminCount Int
+}
+
 model Post {
   id              Int        @id @default(autoincrement())
   type            PostType

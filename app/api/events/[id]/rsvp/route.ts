@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-
+import { isRsvpOpen } from "@/lib/events";
 import { PostStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -29,62 +29,34 @@ export async function POST(
     const userId = user.id;
 
     const eventId = parseInt(params.id, 10);
-    if (isNaN(eventId)) {
+    if (!/^\d+$/.test(params.id) || eventId < 1 || eventId > 2_147_483_647) {
       return NextResponse.json({ error: "Invalid event ID" }, { status: 400 });
     }
 
-    // Verify event exists and its parent post is approved
-    const event = await prisma.event.findUnique({
-      where: { id: eventId },
-      include: {
-        post: {
-          select: { authorId: true, title: true, status: true },
-        },
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      // Serialize toggles and compute the count from the same transaction.
+      const [event] = await tx.$queryRaw<{ eventDate: Date; status: PostStatus }[]>`
+        SELECT e."eventDate", p."status"
+        FROM "Event" e JOIN "Post" p ON p."id" = e."postId"
+        WHERE e."id" = ${eventId} FOR UPDATE OF e
+      `;
+      if (!event || event.status !== PostStatus.APPROVED) {
+        return { status: 404, body: { error: "Event not found" } };
+      }
+      if (!isRsvpOpen(event.eventDate)) {
+        return { status: 409, body: { error: "This event has concluded. RSVP is closed." } };
+      }
+
+      const removed = await tx.eventRsvp.deleteMany({ where: { userId, eventId } });
+      const rsvped = removed.count === 0;
+      if (rsvped) {
+        await tx.eventRsvp.create({ data: { userId, eventId } });
+      }
+      const rsvpCount = await tx.eventRsvp.count({ where: { eventId } });
+      return { status: 200, body: { rsvped, rsvpCount } };
     });
 
-    if (!event || event.post.status !== PostStatus.APPROVED) {
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
-    }
-
-    // Check if user already RSVP'd
-    const existingRsvp = await prisma.eventRsvp.findUnique({
-      where: {
-        userId_eventId: {
-          userId,
-          eventId,
-        },
-      },
-    });
-
-    let isRsvped = false;
-
-    if (existingRsvp) {
-      // Toggle OFF: Remove RSVP
-      await prisma.eventRsvp.delete({
-        where: { id: existingRsvp.id },
-      });
-      isRsvped = false;
-    } else {
-      // Toggle ON: Create RSVP
-      await prisma.eventRsvp.create({
-        data: {
-          userId,
-          eventId,
-        },
-      });
-      isRsvped = true;
-    }
-
-    // Get updated total RSVP count
-    const rsvpCount = await prisma.eventRsvp.count({
-      where: { eventId },
-    });
-
-    return NextResponse.json({
-      rsvped: isRsvped,
-      rsvpCount,
-    });
+    return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
     console.error("Failed to update RSVP:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

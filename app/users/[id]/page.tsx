@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { Suspense } from "react";
 import { ProfileView } from "@/components/ProfileView";
 
@@ -13,9 +14,7 @@ export default function UserPublicProfilePage({
       fallback={
         <div className="min-h-screen bg-surface-container-low flex items-center justify-center p-8">
           <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-            <span className="material-symbols-outlined animate-spin text-[20px]">
-              progress_activity
-            </span>
+            <Icon name="progress_activity" className="animate-spin text-[20px]" />
             Loading Academic Profile...
           </div>
         </div>
