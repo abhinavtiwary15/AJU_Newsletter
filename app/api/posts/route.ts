@@ -6,11 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { PostStatus, PostType } from "@prisma/client";
 import { checkUserContentLimit } from "@/lib/ratelimit";
 import { stripHtml } from "@/lib/sanitize";
+import { imageUrlError, isAllowedImageUrl } from "@/lib/image-policy.mjs";
+import { viewerRsvpSelection, withRsvpSummary } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
+    const session = await getServerSession(authOptions);
     const { searchParams } = new URL(request.url);
 
     const typeParam = searchParams.get("type");
@@ -64,16 +67,7 @@ export async function GET(request: NextRequest) {
             id: true,
             eventDate: true,
             venue: true,
-            rsvps: {
-              select: {
-                userId: true,
-              },
-            },
-            _count: {
-              select: {
-                rsvps: true,
-              },
-            },
+            ...viewerRsvpSelection(session?.user?.id),
           },
         },
         _count: {
@@ -84,23 +78,16 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(posts);
+    return NextResponse.json(
+      posts.map(({ event, ...post }) => ({ ...post, event: event && withRsvpSummary(event) })),
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     console.error("Failed to fetch posts:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
     );
-  }
-}
-
-function isSafeImageUrl(url: string): boolean {
-  if (url.startsWith("/uploads/")) return true;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
   }
 }
 
@@ -121,7 +108,7 @@ const createPostSchema = z
       .string()
       .trim()
       .max(1000, "Image URL too long")
-      .refine((val) => val === "" || isSafeImageUrl(val), "Invalid image URL")
+      .refine((val) => val === "" || isAllowedImageUrl(val), imageUrlError)
       .optional()
       .nullable(),
     departmentId: z
@@ -212,6 +199,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const event = data.type === "EVENT" && data.eventDate && sanitizedVenue
+      ? { create: { eventDate: new Date(data.eventDate), venue: sanitizedVenue } }
+      : undefined;
+    if (data.type === "EVENT" && !event) {
+      return NextResponse.json(
+        { error: "Event venue cannot be empty after sanitization." },
+        { status: 400 }
+      );
+    }
+
     const post = await prisma.post.create({
       data: {
         title: sanitizedTitle,
@@ -222,16 +219,7 @@ export async function POST(request: NextRequest) {
         isAnnouncement: false,
         authorId,
         departmentId: resolvedDeptId,
-        ...(data.type === "EVENT" && data.eventDate && sanitizedVenue
-          ? {
-              event: {
-                create: {
-                  eventDate: new Date(data.eventDate),
-                  venue: sanitizedVenue,
-                },
-              },
-            }
-          : {}),
+        event,
       },
       include: {
         author: {

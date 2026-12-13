@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -175,28 +176,28 @@ export function ProfileView({
               className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-lowest transition-colors font-medium text-xs"
               href="/"
             >
-              <span className="material-symbols-outlined text-[20px]">home</span>
+              <Icon name="home" className="text-[20px]" />
               Home
             </Link>
             <Link
               className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-lowest transition-colors font-medium text-xs"
               href="/posts/create"
             >
-              <span className="material-symbols-outlined text-[20px]">add_box</span>
+              <Icon name="add_box" className="text-[20px]" />
               Post
             </Link>
             <Link
               className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-lowest transition-colors font-medium text-xs"
               href="/notifications"
             >
-              <span className="material-symbols-outlined text-[20px]">notifications</span>
+              <Icon name="notifications" className="text-[20px]" />
               Notifications
             </Link>
             <Link
               className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-lowest transition-colors font-medium text-xs"
               href="/events"
             >
-              <span className="material-symbols-outlined text-[20px]">event</span>
+              <Icon name="event" className="text-[20px]" />
               Events
             </Link>
 
@@ -205,7 +206,7 @@ export function ProfileView({
                 className="flex items-center gap-3 px-4 py-3 rounded-lg text-primary hover:bg-primary/10 transition-colors font-semibold text-xs border border-primary/20 mt-2"
                 href="/admin"
               >
-                <span className="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+                <Icon name="admin_panel_settings" className="text-[20px]" />
                 Admin Queue
               </Link>
             )}
@@ -213,7 +214,7 @@ export function ProfileView({
             <div className="border-t border-outline-variant my-2" />
 
             <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant font-bold text-xs text-primary shadow-sm">
-              <span className="material-symbols-outlined text-[20px] icon-fill">account_circle</span>
+              <Icon name="account_circle" className="text-[20px] icon-fill" />
               User Profile
             </div>
           </nav>
@@ -225,14 +226,15 @@ export function ProfileView({
           {errorMessage && (
             <div className="p-4 bg-error-container/20 border border-error/30 text-error rounded-xl text-xs font-semibold flex items-center justify-between shadow-sm">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px]">error</span>
+                <Icon name="error" className="text-[20px]" />
                 <span>{errorMessage}</span>
               </div>
               <button
                 onClick={() => setErrorMessage(null)}
+                aria-label="Dismiss profile error"
                 className="text-on-surface-variant hover:text-error"
               >
-                <span className="material-symbols-outlined text-[16px]">close</span>
+                <Icon name="close" className="text-[16px]" />
               </button>
             </div>
           )}
@@ -279,19 +281,19 @@ export function ProfileView({
                     {/* Role Badges */}
                     {user.role === "TEACHER" && (
                       <span className="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed-variant px-2.5 py-0.5 rounded border border-tertiary-fixed-dim shadow-sm font-label-bold text-xs">
-                        <span className="material-symbols-outlined text-[14px]">verified</span>
+                        <Icon name="verified" className="text-[14px]" />
                         FACULTY
                       </span>
                     )}
                     {user.role === "ADMIN" && (
                       <span className="inline-flex items-center gap-1 bg-primary text-on-primary px-2.5 py-0.5 rounded shadow-sm font-label-bold text-xs">
-                        <span className="material-symbols-outlined text-[14px]">shield</span>
+                        <Icon name="shield" className="text-[14px]" />
                         ADMIN
                       </span>
                     )}
                     {user.role === "STUDENT" && (
                       <span className="inline-flex items-center gap-1 bg-surface-container-high text-on-surface px-2.5 py-0.5 rounded border border-outline-variant shadow-sm font-label-bold text-xs">
-                        <span className="material-symbols-outlined text-[14px]">school</span>
+                        <Icon name="school" className="text-[14px]" />
                         STUDENT
                       </span>
                     )}
@@ -305,7 +307,7 @@ export function ProfileView({
 
                   {user.department && (
                     <p className="text-xs text-primary font-semibold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[16px]">apartment</span>
+                      <Icon name="apartment" className="text-[16px]" />
                       {user.department.name}
                     </p>
                   )}
@@ -313,15 +315,13 @@ export function ProfileView({
                   <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3 pt-3 border-t border-outline-variant/60 text-secondary text-xs">
                     {/* Email address: only visible on signed-in user's own /profile */}
                     {canDisplayEmail && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-outline">mail</span>
-                        <span>{user.email}</span>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <Icon name="mail" className="text-[16px] text-outline" />
+                        <span className="min-w-0 break-all">{user.email}</span>
                       </div>
                     )}
                     <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[16px] text-outline">
-                        history_edu
-                      </span>
+                      <Icon name="history_edu" className="text-[16px] text-outline" />
                       <span>{posts.length} Submissions</span>
                     </div>
                   </div>
@@ -334,7 +334,7 @@ export function ProfileView({
           <section className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[22px] text-primary">dynamic_feed</span>
+                <Icon name="dynamic_feed" className="text-[22px] text-primary" />
                 <h2 className="font-headline-md text-base md:text-lg font-bold text-on-surface">
                   {isOwner ? "My Submissions & Post History" : `${formatName(user?.name)}'s Posts`}
                 </h2>
@@ -348,7 +348,7 @@ export function ProfileView({
                   href="/posts/create"
                   className="text-xs font-label-bold text-primary hover:underline flex items-center gap-1"
                 >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
+                  <Icon name="add" className="text-[16px]" />
                   Create Post
                 </Link>
               )}
@@ -378,7 +378,7 @@ export function ProfileView({
               /* Consistent Empty State */
               <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 text-center flex flex-col items-center justify-center shadow-sm">
                 <div className="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant mb-3">
-                  <span className="material-symbols-outlined text-[28px]">article</span>
+                  <Icon name="article" className="text-[28px]" />
                 </div>
                 <h3 className="font-bold text-sm text-on-surface mb-1">
                   {isOwner ? "You haven't submitted any posts yet" : "No posts published yet"}
@@ -393,7 +393,7 @@ export function ProfileView({
                     href="/posts/create"
                     className="px-5 py-2 rounded-full bg-primary text-on-primary hover:bg-primary-container text-xs font-label-bold transition-all shadow-sm flex items-center gap-1.5"
                   >
-                    <span className="material-symbols-outlined text-[16px]">add</span>
+                    <Icon name="add" className="text-[16px]" />
                     Create Your First Post
                   </Link>
                 )}
@@ -445,7 +445,7 @@ export function ProfileView({
                         <div className="flex items-center gap-2 flex-wrap justify-end">
                           {post.isAnnouncement && (
                             <span className="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed-variant border border-tertiary-fixed-dim px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider">
-                              <span className="material-symbols-outlined text-[12px]">campaign</span>
+                              <Icon name="campaign" className="text-[12px]" />
                               ANNOUNCEMENT
                             </span>
                           )}
@@ -471,9 +471,7 @@ export function ProfileView({
                       {/* Rejection Reason Notice (If Rejected) */}
                       {isRejected && post.rejectionReason && (
                         <div className="p-3 bg-error-container/20 border border-error/20 rounded-lg text-xs text-error flex items-start gap-2">
-                          <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">
-                            info
-                          </span>
+                          <Icon name="info" className="text-[16px] shrink-0 mt-0.5" />
                           <div>
                             <span className="font-bold">Editor Feedback: </span>
                             {post.rejectionReason}
@@ -496,16 +494,16 @@ export function ProfileView({
                       {post.event && (
                         <div className="p-3 bg-surface-container-low border border-outline-variant rounded-lg flex flex-wrap items-center gap-4 text-xs text-on-surface">
                           <div className="flex items-center gap-1.5 text-primary font-medium">
-                            <span className="material-symbols-outlined text-[16px]">calendar_today</span>
+                            <Icon name="calendar_today" className="text-[16px]" />
                             {formatDate(post.event.eventDate)}
                           </div>
                           <div className="flex items-center gap-1.5 text-on-surface-variant">
-                            <span className="material-symbols-outlined text-[16px]">location_on</span>
+                            <Icon name="location_on" className="text-[16px]" />
                             {post.event.venue}
                           </div>
                           {post.event._count?.rsvps !== undefined && (
                             <div className="flex items-center gap-1.5 text-secondary font-medium ml-auto">
-                              <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
+                              <Icon name="how_to_reg" className="text-[16px]" />
                               {post.event._count.rsvps} RSVPs
                             </div>
                           )}
@@ -518,7 +516,7 @@ export function ProfileView({
                           href={`/posts/${post.id}`}
                           className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors text-xs font-medium"
                         >
-                          <span className="material-symbols-outlined text-[18px]">chat_bubble_outline</span>
+                          <Icon name="chat_bubble_outline" className="text-[18px]" />
                           <span>{post._count?.comments ?? 0} Comments</span>
                         </Link>
 
@@ -527,7 +525,7 @@ export function ProfileView({
                           className="text-xs font-label-bold text-primary hover:underline flex items-center gap-0.5"
                         >
                           View Thread
-                          <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                          <Icon name="arrow_forward" className="text-[14px]" />
                         </Link>
                       </div>
                     </article>

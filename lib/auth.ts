@@ -65,6 +65,7 @@ const providers: NextAuthOptions["providers"] = [
         role: user.role,
         departmentId: user.departmentId,
         designation: user.designation,
+        passwordChangedAt: user.passwordChangedAt?.getTime() ?? null,
       };
     },
   }),
@@ -125,6 +126,7 @@ if (
           role: user.role,
           departmentId: user.departmentId,
           designation: user.designation,
+          passwordChangedAt: user.passwordChangedAt?.getTime() ?? null,
         };
       },
     })
@@ -145,6 +147,7 @@ export const authOptions: NextAuthOptions = {
         token.designation = (
           user as { designation?: string | null }
         ).designation;
+        token.passwordChangedAt = user.passwordChangedAt ?? null;
         return token;
       }
 
@@ -163,16 +166,20 @@ export const authOptions: NextAuthOptions = {
           return {};
         }
 
-        if (dbUser.passwordChangedAt && typeof token.iat === "number") {
-          const passwordChangedSec = Math.floor(
-            dbUser.passwordChangedAt.getTime() / 1000
-          );
-          if (token.iat < passwordChangedSec) {
-            // Invalidate session if issued before password change
+        const passwordChangedAt = dbUser.passwordChangedAt?.getTime() ?? null;
+        if (token.passwordChangedAt === undefined) {
+          // Sessions issued before this field was added only have second-resolution iat.
+          if (
+            passwordChangedAt !== null &&
+            (typeof token.iat !== "number" || token.iat <= Math.floor(passwordChangedAt / 1000))
+          ) {
             return {};
           }
+        } else if (token.passwordChangedAt !== passwordChangedAt) {
+          return {};
         }
 
+        token.passwordChangedAt = passwordChangedAt;
         token.role = dbUser.role;
         token.departmentId = dbUser.departmentId;
         token.designation = dbUser.designation;
@@ -183,7 +190,8 @@ export const authOptions: NextAuthOptions = {
 
     async session({ session, token }) {
       if (!token || !token.id) {
-        return null as unknown as Session;
+        // NextAuth v4 treats an empty session response as signed out.
+        return {} as Session;
       }
 
       if (session.user) {
@@ -196,13 +204,10 @@ export const authOptions: NextAuthOptions = {
     },
 
     async redirect({ url, baseUrl }) {
-      // Prevent open redirects: only accept relative callbackUrl values or same origin
-      if (url.startsWith("/") && !url.startsWith("//")) {
-        return url;
-      }
       try {
-        if (new URL(url, baseUrl).origin === baseUrl) {
-          return url;
+        const target = new URL(url, baseUrl);
+        if (target.origin === new URL(baseUrl).origin) {
+          return target.href;
         }
       } catch {
         // invalid URL

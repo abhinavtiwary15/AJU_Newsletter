@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -171,7 +172,7 @@ export default function PostDetailPage() {
         {/* Navigation Breadcrumb */}
         <div className="mb-4 flex items-center gap-2 text-xs text-on-surface-variant">
           <Link href="/" className="hover:text-primary transition-colors flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <Icon name="arrow_back" className="text-[16px]" />
             Back to Home Feed
           </Link>
         </div>
@@ -185,7 +186,7 @@ export default function PostDetailPage() {
           </div>
         ) : errorMessage || !post ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
-            <span className="material-symbols-outlined text-[48px] text-error">error_outline</span>
+            <Icon name="error_outline" className="text-[48px] text-error" />
             <h2 className="text-lg font-bold text-on-surface">{errorMessage || "Post not found"}</h2>
             <Link
               href="/"
@@ -195,7 +196,7 @@ export default function PostDetailPage() {
             </Link>
           </div>
         ) : (
-          <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+          <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm flex flex-col gap-4 sm:gap-6">
             {/* Header Badges: Type & Announcement Flag */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
@@ -205,22 +206,18 @@ export default function PostDetailPage() {
                     post.type
                   )}`}
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    {post.type === "ACHIEVEMENT"
+                  <Icon name={post.type === "ACHIEVEMENT"
                       ? "emoji_events"
                       : post.type === "EVENT"
                       ? "event"
-                      : "work"}
-                  </span>
+                      : "work"} className="text-[14px]" />
                   {post.type}
                 </span>
 
                 {/* CRITICAL: Visually Distinct Announcement Badge */}
                 {post.isAnnouncement && (
                   <span className="bg-amber-100 text-amber-900 border border-amber-300 font-label-bold text-xs px-3 py-1 rounded-full inline-flex items-center gap-1 shadow-sm animate-pulse">
-                    <span className="material-symbols-outlined text-[14px] icon-fill text-amber-700">
-                      campaign
-                    </span>
+                    <Icon name="campaign" className="text-[14px] icon-fill text-amber-700" />
                     Official Announcement
                   </span>
                 )}
@@ -254,9 +251,7 @@ export default function PostDetailPage() {
                   </span>
                   {post.author.role !== "STUDENT" && (
                     <span className="bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-bold text-[10px] px-1.5 py-0.5 rounded border border-tertiary-fixed-dim inline-flex items-center gap-0.5">
-                      <span className="material-symbols-outlined text-[10px] icon-fill">
-                        verified
-                      </span>
+                      <Icon name="verified" className="text-[10px] icon-fill" />
                       {post.author.role === "ADMIN" ? "Admin" : "Faculty"}
                     </span>
                   )}
@@ -273,14 +268,14 @@ export default function PostDetailPage() {
               <div className="p-4 bg-tertiary-container/20 border border-tertiary-container/40 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-tertiary text-on-tertiary flex flex-col items-center justify-center font-bold text-xs shrink-0">
-                    <span className="material-symbols-outlined text-[20px]">calendar_month</span>
+                    <Icon name="calendar_month" className="text-[20px]" />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-bold text-sm text-on-surface">
                       {formatDate(post.event.eventDate)}
                     </span>
                     <span className="text-xs text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">location_on</span>
+                      <Icon name="location_on" className="text-[14px]" />
                       {post.event.venue}
                     </span>
                   </div>
@@ -305,7 +300,7 @@ export default function PostDetailPage() {
             )}
 
             {/* Description Body */}
-            <div className="text-sm text-on-surface leading-relaxed whitespace-pre-line pt-2">
+            <div className="text-sm text-on-surface leading-relaxed whitespace-pre-line sm:pt-2">
               {post.description}
             </div>
 
@@ -313,7 +308,7 @@ export default function PostDetailPage() {
             <section className="border-t border-outline-variant pt-6 mt-4 flex flex-col gap-6">
               <div className="flex items-center justify-between">
                 <h3 className="font-headline-md text-base font-bold text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px]">forum</span>
+                  <Icon name="forum" className="text-[20px]" />
                   Discussion & Comments ({post.comments.length})
                 </h3>
               </div>
@@ -345,14 +340,12 @@ export default function PostDetailPage() {
                       >
                         {isSubmittingComment ? (
                           <>
-                            <span className="material-symbols-outlined text-[14px] animate-spin">
-                              progress_activity
-                            </span>
+                            <Icon name="progress_activity" className="text-[14px] animate-spin" />
                             Posting...
                           </>
                         ) : (
                           <>
-                            <span className="material-symbols-outlined text-[14px]">send</span>
+                            <Icon name="send" className="text-[14px]" />
                             Post Comment
                           </>
                         )}

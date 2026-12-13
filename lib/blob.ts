@@ -1,20 +1,31 @@
 import { put } from "@vercel/blob";
+import { isAllowedImageUrl } from "@/lib/image-policy.mjs";
 
-/**
- * Uploads a File object to Vercel Blob storage and returns its public URL.
- *
- * @param file  - The File (or Blob) to upload.
- * @param pathname - Optional storage path/filename override. Defaults to the file's name.
- * @returns The public URL of the uploaded blob.
- *
- * @example
- * const url = await uploadFile(formData.get("image") as File);
- * // url → "https://xxx.public.blob.vercel-storage.com/my-image.png"
- */
-export async function uploadFile(file: File, pathname?: string): Promise<string> {
-  const blob = await put(pathname ?? file.name, file, {
+/** Uploads an image and verifies that its public URL serves the image. */
+export async function uploadFile(file: File, pathname: string, token: string): Promise<string> {
+  const blob = await put(pathname, file, {
     access: "public",
+    addRandomSuffix: true,
+    contentType: file.type,
+    token,
+    abortSignal: AbortSignal.timeout(15_000),
   });
+
+  if (!blob.url.startsWith("https://") || !isAllowedImageUrl(blob.url)) {
+    throw new Error("Blob storage returned an unsupported public URL.");
+  }
+
+  const response = await fetch(blob.url, {
+    cache: "no-store",
+    headers: { Range: "bytes=0-0" },
+    redirect: "error",
+    signal: AbortSignal.timeout(5_000),
+  });
+  const contentType = response.headers.get("content-type")?.split(";")[0].trim();
+  await response.body?.cancel();
+  if ((response.status !== 200 && response.status !== 206) || contentType !== file.type) {
+    throw new Error("The uploaded image is not available from its public URL.");
+  }
 
   return blob.url;
 }

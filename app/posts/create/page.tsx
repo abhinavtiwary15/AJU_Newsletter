@@ -1,10 +1,12 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
+import { imageUrlError, isAllowedImageUrl } from "@/lib/image-policy.mjs";
 
 interface DepartmentOption {
   id: number;
@@ -62,6 +64,11 @@ export default function CreatePostPage() {
       }
     }
 
+    if (imageUrl.trim() && !isAllowedImageUrl(imageUrl.trim())) {
+      setErrorMessage(imageUrlError);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -110,7 +117,7 @@ export default function CreatePostPage() {
           {/* Card Title Header */}
           <div className="flex items-center gap-3 border-b border-outline-variant pb-4 mb-6">
             <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">post_add</span>
+              <Icon name="post_add" className="text-[22px]" />
             </div>
             <div>
               <h1 className="font-headline-md text-xl font-bold text-on-surface">Submit Newsletter Post</h1>
@@ -123,7 +130,7 @@ export default function CreatePostPage() {
           {/* Error Message */}
           {errorMessage && (
             <div className="mb-6 p-4 bg-error-container text-on-error-container border border-error/30 rounded-lg text-xs font-semibold flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">error</span>
+              <Icon name="error" className="text-[18px]" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -145,7 +152,7 @@ export default function CreatePostPage() {
                       : "bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-primary/50"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[20px]">emoji_events</span>
+                  <Icon name="emoji_events" className="text-[20px]" />
                   Achievement
                 </button>
 
@@ -158,7 +165,7 @@ export default function CreatePostPage() {
                       : "bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-primary/50"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[20px]">event</span>
+                  <Icon name="event" className="text-[20px]" />
                   Event
                 </button>
 
@@ -171,7 +178,7 @@ export default function CreatePostPage() {
                       : "bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-primary/50"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[20px]">work</span>
+                  <Icon name="work" className="text-[20px]" />
                   Opportunity
                 </button>
               </div>
@@ -217,7 +224,7 @@ export default function CreatePostPage() {
             {postType === "EVENT" && (
               <div className="p-4 bg-tertiary-container/10 border border-tertiary-container/30 rounded-lg flex flex-col gap-4">
                 <div className="flex items-center gap-1.5 text-tertiary text-xs font-bold">
-                  <span className="material-symbols-outlined text-[18px]">event_available</span>
+                  <Icon name="event_available" className="text-[18px]" />
                   <span>Event Details</span>
                 </div>
 
@@ -277,8 +284,9 @@ export default function CreatePostPage() {
               </label>
               <input
                 id="post-img"
-                type="url"
-                placeholder="https://images.unsplash.com/photo-..."
+                type="text"
+                inputMode="url"
+                placeholder="HTTPS Vercel Blob URL or /uploads/ image path"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3.5 py-2.5 text-xs text-on-surface focus-visible:outline-none focus-visible:border-primary transition-colors"
@@ -301,12 +309,12 @@ export default function CreatePostPage() {
               >
                 {isSubmitting ? (
                   <>
-                    <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                    <Icon name="progress_activity" className="text-[16px] animate-spin" />
                     Submitting...
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-[16px]">send</span>
+                    <Icon name="send" className="text-[16px]" />
                     Submit for Approval
                   </>
                 )}

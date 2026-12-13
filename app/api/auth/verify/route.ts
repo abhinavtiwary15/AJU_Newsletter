@@ -26,9 +26,10 @@ export async function POST(req: NextRequest) {
 
     // Atomically mark token used and verify user email
     const verified = await prisma.$transaction(async (tx) => {
+      const now = new Date();
       const consumed = await tx.authToken.updateMany({
-        where: { id: tokenRecord.id, usedAt: null },
-        data: { usedAt: new Date() },
+        where: { id: tokenRecord.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
       });
 
       if (consumed.count !== 1) {
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
 
     if (!verified) {
       return NextResponse.json(
-        { error: "This verification link has already been used." },
+        { error: "This verification link is invalid, expired, or has already been used." },
         { status: 400 }
       );
     }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { put } from "@vercel/blob";
+import { uploadFile } from "@/lib/blob";
 import { checkUserContentLimit } from "@/lib/ratelimit";
 import fs from "fs";
 import path from "path";
@@ -16,6 +16,8 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/gif": ".gif",
 };
 const ALLOWED_TYPES = Object.keys(MIME_TO_EXT);
+const STORAGE_UNAVAILABLE =
+  "Image storage is unavailable. Remove the image to submit without it, or try again later.";
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,9 +43,9 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
+    const file = formData.get("file");
 
-    if (!file) {
+    if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
@@ -61,16 +63,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    const isVercelBlobConfigured = token && token !== "REPLACE_WITH_YOUR_BLOB_TOKEN";
-
-    if (isVercelBlobConfigured) {
+    const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+    const ext = MIME_TO_EXT[file.type];
+    if (token && token !== "REPLACE_WITH_YOUR_BLOB_TOKEN") {
       try {
-        const blob = await put(file.name, file, { access: "public" });
-        return NextResponse.json({ url: blob.url });
+        const url = await uploadFile(file, `newsletter/cover${ext}`, token);
+        return NextResponse.json({ url });
       } catch (blobErr) {
-        console.warn("Vercel blob upload failed, falling back to local storage:", blobErr);
+        console.warn("Vercel Blob upload or availability check failed:", blobErr);
       }
+    }
+
+    if (process.env.NODE_ENV !== "development") {
+      return NextResponse.json({ error: STORAGE_UNAVAILABLE }, { status: 503 });
     }
 
     // Fallback to local uploads directory in public/uploads/
@@ -82,7 +87,6 @@ export async function POST(request: NextRequest) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
-    const ext = MIME_TO_EXT[file.type] || ".jpg";
     const filename = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}${ext}`;
     const filePath = path.join(uploadsDir, filename);
 

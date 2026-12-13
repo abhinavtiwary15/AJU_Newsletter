@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useTransition, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +9,19 @@ import Link from "next/link";
 interface DevLoginConfig {
   email: string;
   role: string;
+}
+
+function getCallbackPath(url: string) {
+  const origin = window.location.origin;
+  try {
+    const target = new URL(url, origin);
+    if (target.origin === origin && !target.pathname.startsWith("//")) {
+      return target.pathname + target.search + target.hash;
+    }
+  } catch {
+    // Use the home page if the callback is malformed.
+  }
+  return "/";
 }
 
 export default function SignInClient({
@@ -19,12 +33,7 @@ export default function SignInClient({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const rawCallbackUrl = searchParams.get("callbackUrl") || "/";
-  // Enforce relative callbackUrl
-  const callbackUrl =
-    rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/";
+  const callbackUrl = searchParams.get("callbackUrl") || "/";
 
   const isRegistered = searchParams.get("registered") === "true";
   const isVerified = searchParams.get("verified") === "true";
@@ -43,7 +52,7 @@ export default function SignInClient({
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace(callbackUrl);
+      router.replace(getCallbackPath(callbackUrl));
     }
   }, [status, router, callbackUrl]);
 
@@ -104,7 +113,7 @@ export default function SignInClient({
         const result = await signIn("credentials", {
           email: normalizedEmail,
           password,
-          callbackUrl,
+          callbackUrl: getCallbackPath(callbackUrl),
           redirect: false,
         });
 
@@ -129,7 +138,7 @@ export default function SignInClient({
         }
 
         if (result.ok) {
-          router.replace(callbackUrl);
+          router.replace(getCallbackPath(callbackUrl));
         }
       } catch (err) {
         console.error("Sign in error:", err);
@@ -146,7 +155,7 @@ export default function SignInClient({
 
     try {
       const result = await signIn("dev-login", {
-        callbackUrl,
+        callbackUrl: getCallbackPath(callbackUrl),
         redirect: false,
       });
 
@@ -157,7 +166,7 @@ export default function SignInClient({
       }
 
       if (result.ok) {
-        router.replace(callbackUrl);
+        router.replace(getCallbackPath(callbackUrl));
       }
     } catch (err) {
       console.error("Dev login error:", err);
@@ -177,8 +186,8 @@ export default function SignInClient({
         aria-hidden
       >
         <div
-          className="absolute inset-0 backdrop-blur-sm"
-          style={{ background: "rgba(248,249,250,0.82)" }}
+          className="absolute inset-0 backdrop-blur-[2px]"
+          style={{ background: "rgba(248,249,250,0.72)" }}
         />
       </div>
 
@@ -240,18 +249,7 @@ export default function SignInClient({
               </span>
             </div>
 
-            <p
-              style={{
-                fontSize: "12px",
-                fontWeight: 600,
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
-                color: "#44474e",
-                marginTop: "4px",
-              }}
-            >
-              Engineering &amp; IT Secure Portal
-            </p>
+            <h1 className="mt-1 text-lg font-bold text-primary">AJU Newsletter</h1>
           </header>
 
           {/* Card Body */}
@@ -274,12 +272,8 @@ export default function SignInClient({
                   gap: "8px",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "18px", color: "#2e7d32" }}
-                >
-                  check_circle
-                </span>
+                <Icon name="check_circle"
+                  style={{ fontSize: "18px", color: "#2e7d32" }} />
                 <span>Account created! Please check your email to verify your account before signing in.</span>
               </div>
             )}
@@ -302,12 +296,8 @@ export default function SignInClient({
                   gap: "8px",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "18px", color: "#2e7d32" }}
-                >
-                  verified
-                </span>
+                <Icon name="verified"
+                  style={{ fontSize: "18px", color: "#2e7d32" }} />
                 <span>Email verified successfully! You may now sign in.</span>
               </div>
             )}
@@ -330,12 +320,8 @@ export default function SignInClient({
                   gap: "8px",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "18px", color: "#2e7d32" }}
-                >
-                  check_circle
-                </span>
+                <Icon name="check_circle"
+                  style={{ fontSize: "18px", color: "#2e7d32" }} />
                 <span>Password reset successfully! Please sign in with your new password.</span>
               </div>
             )}
@@ -356,12 +342,8 @@ export default function SignInClient({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "18px", flexShrink: 0, marginTop: "1px" }}
-                  >
-                    error
-                  </span>
+                  <Icon name="error"
+                    style={{ fontSize: "18px", flexShrink: 0, marginTop: "1px" }} />
                   <div style={{ flex: 1 }}>
                     <p style={{ margin: 0, fontWeight: 500 }}>{errorMsg}</p>
                     {showResendPrompt && (
@@ -429,8 +411,7 @@ export default function SignInClient({
                   Institutional Email
                 </label>
                 <div style={{ position: "relative" }}>
-                  <span
-                    className="material-symbols-outlined"
+                  <Icon name="mail"
                     aria-hidden
                     style={{
                       position: "absolute",
@@ -440,10 +421,7 @@ export default function SignInClient({
                       color: "#44474e",
                       opacity: 0.7,
                       fontSize: "20px",
-                    }}
-                  >
-                    mail
-                  </span>
+                    }} />
                   <input
                     id="email"
                     type="email"
@@ -511,8 +489,7 @@ export default function SignInClient({
                   </Link>
                 </div>
                 <div style={{ position: "relative" }}>
-                  <span
-                    className="material-symbols-outlined"
+                  <Icon name="lock"
                     aria-hidden
                     style={{
                       position: "absolute",
@@ -522,10 +499,7 @@ export default function SignInClient({
                       color: "#44474e",
                       opacity: 0.7,
                       fontSize: "20px",
-                    }}
-                  >
-                    lock
-                  </span>
+                    }} />
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -579,12 +553,8 @@ export default function SignInClient({
                       alignItems: "center",
                     }}
                   >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "20px" }}
-                    >
-                      {showPassword ? "visibility_off" : "visibility"}
-                    </span>
+                    <Icon name={showPassword ? "visibility_off" : "visibility"}
+                      style={{ fontSize: "20px" }} />
                   </button>
                 </div>
               </div>
@@ -650,13 +620,9 @@ export default function SignInClient({
                   </>
                 ) : (
                   <>
-                    <span
-                      className="material-symbols-outlined"
+                    <Icon name="login"
                       aria-hidden
-                      style={{ fontSize: "18px" }}
-                    >
-                      login
-                    </span>
+                      style={{ fontSize: "18px" }} />
                     Sign In
                   </>
                 )}
@@ -703,12 +669,8 @@ export default function SignInClient({
                       e.currentTarget.style.background = "#f0f4f8";
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "16px", color: "#002046" }}
-                  >
-                    developer_mode
-                  </span>
+                  <Icon name="developer_mode"
+                    style={{ fontSize: "16px", color: "#002046" }} />
                   {isDevLoading
                     ? "Logging in…"
                     : `Dev login as ${devLoginConfig.email} (${devLoginConfig.role})`}

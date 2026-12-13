@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
@@ -91,6 +92,7 @@ export default function AdminUsersClient({
   }, [page, activeSearch]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Show the loading state when the list request starts.
     loadUsers();
   }, [loadUsers]);
 
@@ -159,9 +161,7 @@ export default function AdminUsersClient({
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="material-symbols-outlined text-[24px] text-primary">
-                manage_accounts
-              </span>
+              <Icon name="manage_accounts" className="text-[24px] text-primary" />
               <h1 className="font-headline-md text-xl md:text-2xl font-bold text-on-surface">
                 User Management Directory
               </h1>
@@ -173,21 +173,17 @@ export default function AdminUsersClient({
         </div>
 
         {/* Tab Controls: Approval Queue vs User Management */}
-        <div className="flex items-center gap-2 mb-6 border-b border-outline-variant pb-2">
+        <div className="flex flex-wrap items-center gap-2 mb-6 border-b border-outline-variant pb-2">
           <Link
             href="/admin"
             className="px-4 py-2 rounded-lg text-xs font-label-bold flex items-center gap-2 bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all"
           >
-            <span className="material-symbols-outlined text-[18px]">
-              pending_actions
-            </span>
+            <Icon name="pending_actions" className="text-[18px]" />
             Approval Queue
           </Link>
 
           <div className="px-4 py-2 rounded-lg text-xs font-label-bold flex items-center gap-2 bg-primary text-on-primary shadow-sm">
-            <span className="material-symbols-outlined text-[18px]">
-              manage_accounts
-            </span>
+            <Icon name="manage_accounts" className="text-[18px]" />
             User Management ({pagination.totalCount})
           </div>
         </div>
@@ -196,16 +192,15 @@ export default function AdminUsersClient({
         {actionMessage && (
           <div className="mb-6 p-4 bg-primary-container/30 text-on-primary-container border border-primary/30 rounded-lg text-xs font-semibold flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-primary">
-                check_circle
-              </span>
+              <Icon name="check_circle" className="text-[18px] text-primary" />
               <span>{actionMessage}</span>
             </div>
             <button
               onClick={() => setActionMessage(null)}
+              aria-label="Dismiss role change notice"
               className="hover:opacity-80 p-1"
             >
-              <span className="material-symbols-outlined text-[16px]">close</span>
+              <Icon name="close" className="text-[16px]" />
             </button>
           </div>
         )}
@@ -214,14 +209,15 @@ export default function AdminUsersClient({
         {errorMessage && (
           <div className="mb-6 p-4 bg-error-container text-on-error-container border border-error/30 rounded-lg text-xs font-semibold flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">error</span>
+              <Icon name="error" className="text-[18px]" />
               <span>{errorMessage}</span>
             </div>
             <button
               onClick={() => setErrorMessage(null)}
+              aria-label="Dismiss user management error"
               className="hover:opacity-80 p-1"
             >
-              <span className="material-symbols-outlined text-[16px]">close</span>
+              <Icon name="close" className="text-[16px]" />
             </button>
           </div>
         )}
@@ -229,9 +225,7 @@ export default function AdminUsersClient({
         {/* Search Bar */}
         <div className="mb-6 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-center gap-3">
           <div className="relative flex-grow w-full">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
-              search
-            </span>
+            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]" />
             <input
               type="text"
               placeholder="Search users by name, university email, or designation..."
@@ -245,9 +239,7 @@ export default function AdminUsersClient({
                 aria-label="Clear search"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface flex items-center"
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  close
-                </span>
+                <Icon name="close" className="text-[16px]" />
               </button>
             )}
           </div>
@@ -260,16 +252,12 @@ export default function AdminUsersClient({
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
           {isLoading ? (
             <div className="py-20 flex flex-col items-center justify-center gap-2 text-primary">
-              <span className="material-symbols-outlined text-[32px] animate-spin">
-                progress_activity
-              </span>
+              <Icon name="progress_activity" className="text-[32px] animate-spin" />
               <span className="text-xs font-semibold">Loading directory...</span>
             </div>
           ) : users.length === 0 ? (
             <div className="py-16 px-4 text-center">
-              <span className="material-symbols-outlined text-[48px] text-on-surface-variant opacity-40 mb-2">
-                person_search
-              </span>
+              <Icon name="person_search" className="text-[48px] text-on-surface-variant opacity-40 mb-2" />
               <h3 className="font-bold text-sm text-on-surface">No users found</h3>
               <p className="text-xs text-on-surface-variant mt-1">
                 {activeSearch
@@ -377,9 +365,7 @@ export default function AdminUsersClient({
                               <option value="ADMIN">ADMIN</option>
                             </select>
                             {isUpdating && (
-                              <span className="material-symbols-outlined text-[14px] animate-spin text-primary">
-                                progress_activity
-                              </span>
+                              <Icon name="progress_activity" className="text-[14px] animate-spin text-primary" />
                             )}
                           </div>
                         </td>
@@ -419,9 +405,7 @@ export default function AdminUsersClient({
                   disabled={pagination.page <= 1 || isLoading}
                   className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
-                    chevron_left
-                  </span>
+                  <Icon name="chevron_left" className="text-[16px]" />
                   Previous
                 </button>
 
@@ -439,9 +423,7 @@ export default function AdminUsersClient({
                   className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
                 >
                   Next
-                  <span className="material-symbols-outlined text-[16px]">
-                    chevron_right
-                  </span>
+                  <Icon name="chevron_right" className="text-[16px]" />
                 </button>
               </div>
             </div>

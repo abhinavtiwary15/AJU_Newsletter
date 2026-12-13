@@ -1,8 +1,10 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { getSession, signOut } from "next-auth/react";
 
 export default function ResetPasswordClient() {
   const searchParams = useSearchParams();
@@ -61,6 +63,12 @@ export default function ResetPasswordClient() {
         );
       } else {
         setSuccess(true);
+        // Clear the invalidated cookie and broadcast a sign-out to other tabs.
+        void getSession({ broadcast: false })
+          .then((session) => {
+            if (!session) return signOut({ redirect: false });
+          })
+          .catch((error) => console.error("Could not refresh the session after password reset:", error));
       }
     } catch {
       setErrorMsg("A network error occurred. Please try again.");
@@ -172,12 +180,8 @@ export default function ResetPasswordClient() {
                     marginBottom: "16px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "28px", color: "#2e7d32" }}
-                  >
-                    check_circle
-                  </span>
+                  <Icon name="check_circle"
+                    style={{ fontSize: "28px", color: "#2e7d32" }} />
                 </div>
                 <h3
                   style={{
@@ -221,12 +225,8 @@ export default function ResetPasswordClient() {
                     gap: "8px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "18px" }}
-                  >
-                    login
-                  </span>
+                  <Icon name="login"
+                    style={{ fontSize: "18px" }} />
                   Proceed to Sign In
                 </button>
               </div>
@@ -249,16 +249,12 @@ export default function ResetPasswordClient() {
                       gap: "8px",
                     }}
                   >
-                    <span
-                      className="material-symbols-outlined"
+                    <Icon name="error"
                       style={{
                         fontSize: "18px",
                         flexShrink: 0,
                         marginTop: "1px",
-                      }}
-                    >
-                      error
-                    </span>
+                      }} />
                     <div style={{ flex: 1 }}>
                       <p style={{ margin: 0, fontWeight: 500 }}>{errorMsg}</p>
                       <Link
@@ -298,8 +294,7 @@ export default function ResetPasswordClient() {
                       New Password
                     </label>
                     <div style={{ position: "relative" }}>
-                      <span
-                        className="material-symbols-outlined"
+                      <Icon name="lock"
                         aria-hidden
                         style={{
                           position: "absolute",
@@ -309,10 +304,7 @@ export default function ResetPasswordClient() {
                           color: "#44474e",
                           opacity: 0.7,
                           fontSize: "20px",
-                        }}
-                      >
-                        lock
-                      </span>
+                        }} />
                       <input
                         id="reset-password"
                         type={showPassword ? "text" : "password"}
@@ -358,12 +350,8 @@ export default function ResetPasswordClient() {
                           alignItems: "center",
                         }}
                       >
-                        <span
-                          className="material-symbols-outlined"
-                          style={{ fontSize: "20px" }}
-                        >
-                          {showPassword ? "visibility_off" : "visibility"}
-                        </span>
+                        <Icon name={showPassword ? "visibility_off" : "visibility"}
+                          style={{ fontSize: "20px" }} />
                       </button>
                     </div>
                   </div>
@@ -383,8 +371,7 @@ export default function ResetPasswordClient() {
                       Confirm New Password
                     </label>
                     <div style={{ position: "relative" }}>
-                      <span
-                        className="material-symbols-outlined"
+                      <Icon name="lock_reset"
                         aria-hidden
                         style={{
                           position: "absolute",
@@ -394,10 +381,7 @@ export default function ResetPasswordClient() {
                           color: "#44474e",
                           opacity: 0.7,
                           fontSize: "20px",
-                        }}
-                      >
-                        lock_reset
-                      </span>
+                        }} />
                       <input
                         id="reset-confirm-password"
                         type={showConfirmPassword ? "text" : "password"}
@@ -447,14 +431,10 @@ export default function ResetPasswordClient() {
                           alignItems: "center",
                         }}
                       >
-                        <span
-                          className="material-symbols-outlined"
-                          style={{ fontSize: "20px" }}
-                        >
-                          {showConfirmPassword
+                        <Icon name={showConfirmPassword
                             ? "visibility_off"
                             : "visibility"}
-                        </span>
+                          style={{ fontSize: "20px" }} />
                       </button>
                     </div>
                   </div>
@@ -513,12 +493,8 @@ export default function ResetPasswordClient() {
                       </>
                     ) : (
                       <>
-                        <span
-                          className="material-symbols-outlined"
-                          style={{ fontSize: "18px" }}
-                        >
-                          key
-                        </span>
+                        <Icon name="key"
+                          style={{ fontSize: "18px" }} />
                         Reset Password
                       </>
                     )}

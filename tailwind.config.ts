@@ -1,5 +1,7 @@
 import type { Config } from "tailwindcss";
 
+const uiFont = ["ui-sans-serif", "system-ui", "sans-serif"];
+
 const config: Config = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,14 +11,14 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        "headline-lg": ["var(--font-inter)", "Inter", "sans-serif"],
-        "headline-md": ["var(--font-inter)", "Inter", "sans-serif"],
-        "body-lg": ["var(--font-inter)", "Inter", "sans-serif"],
-        "body-md": ["var(--font-inter)", "Inter", "sans-serif"],
-        "body-sm": ["var(--font-inter)", "Inter", "sans-serif"],
-        "label-bold": ["var(--font-inter)", "Inter", "sans-serif"],
-        "mono-label": ["var(--font-inter)", "Inter", "sans-serif"],
+        sans: uiFont,
+        "headline-lg": uiFont,
+        "headline-md": uiFont,
+        "body-lg": uiFont,
+        "body-md": uiFont,
+        "body-sm": uiFont,
+        "label-bold": uiFont,
+        "mono-label": uiFont,
       },
       colors: {
         background: "#f8f9fa",

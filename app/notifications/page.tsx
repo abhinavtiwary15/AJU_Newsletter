@@ -1,7 +1,8 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
 
@@ -30,8 +31,6 @@ interface NotificationItem {
 }
 
 export default function DedicatedNotificationsPage() {
-  const router = useRouter();
-
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -111,14 +110,6 @@ export default function DedicatedNotificationsPage() {
     }
   };
 
-  const handleNotifClick = (notif: NotificationItem) => {
-    if (notif.postId) {
-      router.push(`/posts/${notif.postId}`);
-    } else {
-      router.push("/");
-    }
-  };
-
   return (
     <div className="bg-surface-container-low text-on-background min-h-screen flex flex-col font-sans">
       {/* Top Header App Bar */}
@@ -130,7 +121,7 @@ export default function DedicatedNotificationsPage() {
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 mb-6 shadow-sm flex items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="material-symbols-outlined text-[24px] text-primary">notifications</span>
+              <Icon name="notifications" className="text-[24px] text-primary" />
               <h1 className="font-headline-md text-xl font-bold text-on-surface">Campus Activity & Notifications</h1>
             </div>
             <p className="text-xs text-on-surface-variant">
@@ -142,7 +133,7 @@ export default function DedicatedNotificationsPage() {
         {/* Error Banner */}
         {errorMessage && (
           <div className="mb-6 p-4 bg-error-container text-on-error-container border border-error/30 rounded-lg text-xs font-semibold flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <Icon name="error" className="text-[18px]" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -165,9 +156,7 @@ export default function DedicatedNotificationsPage() {
           </div>
         ) : notifications.length === 0 ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">
-              notifications_off
-            </span>
+            <Icon name="notifications_off" className="text-[48px] text-on-surface-variant/40" />
             <h3 className="text-base font-bold text-on-surface">No notifications yet</h3>
             <p className="text-xs text-on-surface-variant max-w-sm">
               When your posts are reviewed or announcements are published, they will appear here.
@@ -178,19 +167,17 @@ export default function DedicatedNotificationsPage() {
             {notifications.map((notif) => {
               const details = getNotifDetails(notif);
               return (
-                <div
+                <Link
                   key={notif.id}
-                  onClick={() => handleNotifClick(notif)}
-                  className="bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant rounded-xl p-4 flex items-center justify-between gap-4 cursor-pointer transition-all card-hover-fx shadow-sm"
+                  href={notif.postId ? `/posts/${notif.postId}` : "/"}
+                  className="bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant rounded-xl p-4 flex items-center justify-between gap-4 transition-all card-hover-fx shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <div className="flex items-center gap-3.5">
                     {/* Icon Badge */}
                     <div
                       className={`w-10 h-10 rounded-full ${details.bgColor} border flex items-center justify-center shrink-0 shadow-sm`}
                     >
-                      <span className={`material-symbols-outlined text-[20px] ${details.iconColor}`}>
-                        {details.icon}
-                      </span>
+                      <Icon name={details.icon} className={`text-[20px] ${details.iconColor}`} />
                     </div>
 
                     {/* Content */}
@@ -203,10 +190,8 @@ export default function DedicatedNotificationsPage() {
                     </div>
                   </div>
 
-                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant/50 shrink-0">
-                    chevron_right
-                  </span>
-                </div>
+                  <Icon name="chevron_right" className="text-[18px] text-on-surface-variant/50 shrink-0" />
+                </Link>
               );
             })}
           </div>

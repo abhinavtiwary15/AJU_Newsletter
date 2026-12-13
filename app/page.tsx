@@ -1,10 +1,12 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
+import { isRsvpOpen } from "@/lib/events";
 
 interface PostAuthor {
   id: string;
@@ -24,10 +26,8 @@ interface PostEvent {
   id: number;
   eventDate: string;
   venue: string;
-  rsvps?: { userId: string }[];
-  _count: {
-    rsvps: number;
-  };
+  rsvped: boolean;
+  rsvpCount: number;
 }
 
 interface UpcomingEventItem {
@@ -167,6 +167,7 @@ export default function HomePage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("message") === "pending" || params.get("submitted") === "true") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the browser URL after hydration.
         setPendingNotice("Your post has been submitted successfully and is pending department approval before appearing in the public feed.");
       }
     }
@@ -175,8 +176,29 @@ export default function HomePage() {
   // used in JSX below for event RSVP toggles, do not remove
   const [rsvpedEventIds, setRsvpedEventIds] = useState<Set<number>>(new Set());
   const [rsvpCounts, setRsvpCounts] = useState<Record<number, number>>({});
+  const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
   const currentUserId = session?.user?.id || "";
+  const [achievementTotal, setAchievementTotal] = useState<{ userId: string; count: number } | null>(null);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    const controller = new AbortController();
+    fetch("/api/users/me", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load approved achievements.");
+        const profile: { id: string; approvedAchievements?: number } = await response.json();
+        if (profile.id === currentUserId && typeof profile.approvedAchievements === "number") {
+          setAchievementTotal({ userId: profile.id, count: profile.approvedAchievements });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error);
+      });
+
+    return () => controller.abort();
+  }, [currentUserId]);
 
   useEffect(() => {
     fetch("/api/departments")
@@ -219,8 +241,8 @@ export default function HomePage() {
           const initialUserRsvped = new Set<number>();
           data.forEach((p) => {
             if (p.event) {
-              initialRsvps[p.event.id] = p.event._count.rsvps || 0;
-              if (currentUserId && p.event.rsvps?.some((r) => r.userId === currentUserId)) {
+              initialRsvps[p.event.id] = p.event.rsvpCount;
+              if (p.event.rsvped) {
                 initialUserRsvped.add(p.event.id);
               }
             }
@@ -293,6 +315,8 @@ export default function HomePage() {
   };
 
   const toggleRsvp = async (eventId: number, initialCount: number) => {
+    if (pendingRsvps[eventId]) return;
+    setPendingRsvps((prev) => ({ ...prev, [eventId]: true }));
     const currentlyRsvped = rsvpedEventIds.has(eventId);
     const prevCount = rsvpCounts[eventId] ?? initialCount;
 
@@ -314,11 +338,8 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
       });
 
-      if (!res.ok) {
-        throw new Error("Failed to update RSVP.");
-      }
-
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update RSVP.");
       setRsvpedEventIds((prev) => {
         const next = new Set(prev);
         if (data.rsvped) next.add(eventId);
@@ -342,7 +363,9 @@ export default function HomePage() {
         ...prev,
         [eventId]: prevCount,
       }));
-      setErrorMessage("Could not update RSVP. Please try again.");
+      setErrorMessage(err instanceof Error ? err.message : "Could not update RSVP. Please try again.");
+    } finally {
+      setPendingRsvps((prev) => ({ ...prev, [eventId]: false }));
     }
   };
 
@@ -637,7 +660,7 @@ export default function HomePage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-6 z-50 bg-primary text-on-primary px-4 py-2.5 rounded-lg shadow-lg font-label-bold text-xs flex items-center gap-2 animate-bounce">
-          <span className="material-symbols-outlined text-[18px]">check_circle</span>
+          <Icon name="check_circle" className="text-[18px]" />
           {toastMessage}
         </div>
       )}
@@ -680,9 +703,7 @@ export default function HomePage() {
                 <div className="flex flex-col gap-2 text-xs">
                   <div className="flex justify-between items-center text-on-surface-variant hover:bg-surface-container-low p-1.5 rounded transition-colors">
                     <span className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[16px] text-primary">
-                        article
-                      </span>{" "}
+                      <Icon name="article" className="text-[16px] text-primary" />{" "}
                       Posts Published
                     </span>
                     <span className="font-label-bold text-primary font-semibold">
@@ -693,20 +714,16 @@ export default function HomePage() {
                   </div>
                   <div className="flex justify-between items-center text-on-surface-variant hover:bg-surface-container-low p-1.5 rounded transition-colors">
                     <span className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[16px] text-primary">
-                        emoji_events
-                      </span>{" "}
+                      <Icon name="emoji_events" className="text-[16px] text-primary" />{" "}
                       Approved Achievements
                     </span>
                     <span className="font-label-bold text-primary font-semibold">
-                      {posts.filter((p) => p.type === "ACHIEVEMENT").length}
+                      {achievementTotal?.userId === currentUserId ? achievementTotal.count : "—"}
                     </span>
                   </div>
                   <div className="flex justify-between items-center text-on-surface-variant hover:bg-surface-container-low p-1.5 rounded transition-colors">
                     <span className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[16px] text-primary">
-                        event_available
-                      </span>{" "}
+                      <Icon name="event_available" className="text-[16px] text-primary" />{" "}
                       Events RSVP&apos;d
                     </span>
                     <span className="font-label-bold text-primary font-semibold">
@@ -715,56 +732,11 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-
-              {/* Quick Navigation Card */}
-              <div className="bg-surface-container-lowest border border-outline-variant rounded p-stack-md">
-                <h3 className="font-headline-md text-[11px] font-semibold text-on-surface-variant border-b border-outline-variant pb-2 mb-2.5 uppercase tracking-wider">
-                  Quick Navigation
-                </h3>
-                <div className="flex flex-col gap-1 text-xs font-label-bold">
-                  <Link
-                    href="/events"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      calendar_month
-                    </span>{" "}
-                    Campus Schedule
-                  </Link>
-                  <Link
-                    href="/posts/create"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      add_box
-                    </span>{" "}
-                    Submit Post
-                  </Link>
-                  <Link
-                    href="/notifications"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      notifications
-                    </span>{" "}
-                    Notifications
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      account_circle
-                    </span>{" "}
-                    My Profile
-                  </Link>
-                </div>
-              </div>
             </div>
           </aside>
 
           {/* Center Column: Main Feed */}
-          <main className="col-span-12 md:col-span-8 lg:col-span-6 flex flex-col gap-stack-md pt-stack-md">
+          <main className="col-span-12 md:col-span-8 lg:col-span-6 flex min-w-0 flex-col gap-stack-md pt-stack-md">
             {/* Pending Approval Notice Banner */}
             {pendingNotice && (
               <div
@@ -772,7 +744,7 @@ export default function HomePage() {
                 className="bg-primary-container/20 border border-primary/30 text-on-surface rounded p-3.5 text-xs flex justify-between items-center shadow-sm"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-[20px] text-primary">schedule</span>
+                  <Icon name="schedule" className="text-[20px] text-primary" />
                   <span className="font-medium text-xs leading-relaxed">{pendingNotice}</span>
                 </div>
                 <button
@@ -780,7 +752,7 @@ export default function HomePage() {
                   className="hover:opacity-80 p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded shrink-0"
                   aria-label="Dismiss notice"
                 >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
+                  <Icon name="close" className="text-[16px]" />
                 </button>
               </div>
             )}
@@ -792,7 +764,7 @@ export default function HomePage() {
                 className="bg-error-container text-on-error-container border border-error/30 rounded p-3 text-xs flex justify-between items-center shadow-sm"
               >
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px]">error</span>
+                  <Icon name="error" className="text-[18px]" />
                   <span className="font-medium">{errorMessage}</span>
                 </div>
                 <button
@@ -800,14 +772,18 @@ export default function HomePage() {
                   className="hover:opacity-80 p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error rounded"
                   aria-label="Dismiss error notification"
                 >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
+                  <Icon name="close" className="text-[16px]" />
                 </button>
               </div>
             )}
 
+            <h1 className="font-headline-md text-xl sm:text-2xl font-bold text-primary">
+              AJU Newsletter
+            </h1>
+
             {/* Filter Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 filter-tabs pb-1">
-              <div className="flex overflow-x-auto gap-2" role="tablist" aria-label="Filter posts by category">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter posts by category">
                 {TABS.map((tab) => {
                   const isActive = activeTab === tab.value;
                   return (
@@ -830,7 +806,7 @@ export default function HomePage() {
 
               {/* Department Dropdown Filter */}
               <div className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-on-surface-variant">domain</span>
+                <Icon name="domain" className="text-[16px] text-on-surface-variant" />
                 <select
                   value={selectedDepartment || ""}
                   onChange={(e) => setSelectedDepartment(e.target.value || null)}
@@ -872,7 +848,7 @@ export default function HomePage() {
                     aria-label="Upload photo from device"
                     title="Upload Photo (Max 5MB)"
                   >
-                    <span className="material-symbols-outlined">add_a_photo</span>
+                    <Icon name="add_a_photo" />
                   </button>
                 </div>
               ) : (
@@ -887,7 +863,7 @@ export default function HomePage() {
                       className="text-on-surface-variant hover:text-primary text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1"
                       aria-label="Close post composer"
                     >
-                      <span className="material-symbols-outlined text-[18px]">close</span>
+                      <Icon name="close" className="text-[18px]" />
                     </button>
                   </div>
 
@@ -988,9 +964,7 @@ export default function HomePage() {
                   <div className="flex flex-col gap-2 p-2.5 bg-surface-container-low border border-outline-variant rounded">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-on-surface flex items-center gap-1.5 cursor-pointer">
-                        <span className="material-symbols-outlined text-[18px] text-primary">
-                          add_photo_alternate
-                        </span>
+                        <Icon name="add_photo_alternate" className="text-[18px] text-primary" />
                         Attach Photo (JPG, PNG, WEBP, GIF • Max 5MB)
                         <input
                           ref={fileInputRef}
@@ -1007,7 +981,7 @@ export default function HomePage() {
                           onClick={handleRemoveImage}
                           className="text-[10px] text-error hover:underline flex items-center gap-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-error rounded"
                         >
-                          <span className="material-symbols-outlined text-[14px]">cancel</span>
+                          <Icon name="cancel" className="text-[14px]" />
                           Remove Photo
                         </button>
                       )}
@@ -1047,11 +1021,9 @@ export default function HomePage() {
                       className="px-5 py-1.5 rounded-full font-label-bold text-xs bg-primary text-on-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-container transition-all shadow-sm flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       {isSubmitting ? (
-                        <span className="material-symbols-outlined text-[16px] animate-spin">
-                          progress_activity
-                        </span>
+                        <Icon name="progress_activity" className="text-[16px] animate-spin" />
                       ) : (
-                        <span className="material-symbols-outlined text-[16px]">send</span>
+                        <Icon name="send" className="text-[16px]" />
                       )}
                       Post
                     </button>
@@ -1083,9 +1055,7 @@ export default function HomePage() {
                 const emptyDetails = getEmptyStateDetails();
                 return (
                   <div className="flex flex-col items-center justify-center py-10 text-center my-2 bg-surface-container-lowest border border-outline-variant rounded p-8 shadow-sm">
-                    <span className="material-symbols-outlined text-[52px] text-on-surface-variant mb-3">
-                      {emptyDetails.icon}
-                    </span>
+                    <Icon name={emptyDetails.icon} className="text-[52px] text-on-surface-variant mb-3" />
                     <h3 className="font-headline-md text-base text-on-surface font-semibold mb-1">
                       {emptyDetails.title}
                     </h3>
@@ -1098,11 +1068,12 @@ export default function HomePage() {
             ) : (
               displayedPosts.map((post) => {
                 const isFaculty = post.author.role === "TEACHER" || post.author.role === "ADMIN";
-                const eventDetails = post.event ? formatEventDate(post.event.eventDate) : null;
+                const event = post.event;
+                const eventDetails = event ? formatEventDate(event.eventDate) : null;
                 const authorFormattedName = formatName(post.author.name);
-                const eventId = post.event?.id;
+                const eventId = event?.id;
                 const isRsvped = eventId ? rsvpedEventIds.has(eventId) : false;
-                const currentRsvps = eventId ? rsvpCounts[eventId] ?? (post.event?._count.rsvps || 0) : 0;
+                const currentRsvps = event ? rsvpCounts[event.id] ?? event.rsvpCount : 0;
                 const authorInitials = authorFormattedName
                   .split(" ")
                   .map((w) => w[0])
@@ -1139,9 +1110,7 @@ export default function HomePage() {
                             </Link>
                             {isFaculty && (
                               <span className="bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-bold text-[10px] px-1.5 py-0.5 rounded border border-tertiary-fixed-dim inline-flex items-center gap-1 shadow-sm shrink-0">
-                                <span className="material-symbols-outlined text-[12px] icon-fill">
-                                  verified
-                                </span>{" "}
+                                <Icon name="verified" className="text-[12px] icon-fill" />{" "}
                                 {post.author.role === "ADMIN" ? "Admin" : "Faculty"}
                               </span>
                             )}
@@ -1155,14 +1124,12 @@ export default function HomePage() {
                       <div className="flex items-center gap-1.5 flex-wrap justify-end">
                         {post.isAnnouncement && (
                           <span className="bg-amber-100 text-amber-900 border border-amber-300 font-label-bold text-[10px] px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[12px] icon-fill text-amber-700">
-                              campaign
-                            </span>
+                            <Icon name="campaign" className="text-[12px] icon-fill text-amber-700" />
                             Announcement
                           </span>
                         )}
                         {post.department && (
-                          <span className="bg-primary-container text-on-primary-container font-label-bold text-[10px] px-2 py-0.5 rounded shadow-sm">
+                          <span className="bg-primary-container text-on-primary font-label-bold text-[10px] px-2 py-0.5 rounded shadow-sm">
                             {post.department.name}
                           </span>
                         )}
@@ -1170,12 +1137,12 @@ export default function HomePage() {
                     </div>
 
                     {/* Post Content */}
-                    <div className="font-body-md text-on-surface mb-stack-md pt-1">
+                    <div className="font-body-md text-on-surface mb-stack-md pt-1 break-words">
                       {/* Title renders FIRST as bold heading and links to detail page */}
                       {post.title && (
-                        <h4 className="font-headline-md text-base text-on-surface font-semibold mb-1.5 hover:text-primary transition-colors">
+                        <h2 className="font-headline-md text-base text-on-surface font-bold mb-1.5 hover:text-primary transition-colors">
                           <Link href={`/posts/${post.id}`}>{post.title}</Link>
-                        </h4>
+                        </h2>
                       )}
 
                       {/* Description/Body text renders SECOND */}
@@ -1187,9 +1154,9 @@ export default function HomePage() {
                     </div>
 
                     {/* Event Banner */}
-                    {post.event && eventDetails && (
-                      <div className="bg-surface-container-low border border-outline-variant rounded p-3 mb-stack-md flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                    {event && eventDetails && (
+                      <div className="bg-surface-container-low border border-outline-variant rounded p-3 mb-stack-md flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 max-w-full items-center gap-3">
                           <div className="w-12 h-12 bg-primary text-on-primary rounded flex flex-col items-center justify-center shrink-0">
                             <span className="font-label-bold text-[10px] uppercase">
                               {eventDetails.month}
@@ -1198,9 +1165,9 @@ export default function HomePage() {
                               {eventDetails.day}
                             </span>
                           </div>
-                          <div>
-                            <h4 className="font-label-bold text-on-surface">
-                              {post.event.venue}
+                          <div className="min-w-0">
+                            <h4 className="font-label-bold text-on-surface break-words">
+                              {event.venue}
                             </h4>
                             <span className="font-body-sm text-on-surface-variant text-[11px] font-medium">
                               {eventDetails.time}
@@ -1208,21 +1175,27 @@ export default function HomePage() {
                           </div>
                         </div>
 
-                        <button
-                          onClick={() => toggleRsvp(post.event!.id, post.event!._count.rsvps)}
-                          aria-label={`RSVP to event at ${post.event.venue}`}
-                          className={`flex items-center gap-1.5 text-[11px] font-label-bold px-3 py-1.5 rounded-full transition-all border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                            isRsvped
-                              ? "bg-primary text-on-primary border-primary"
-                              : "bg-surface-container-lowest text-primary border-outline-variant hover:bg-surface-container-low"
-                          }`}
-                        >
-                          <span className={`material-symbols-outlined text-[15px] ${isRsvped ? "icon-fill" : ""}`}>
-                            {isRsvped ? "check_circle" : "how_to_reg"}
-                          </span>{" "}
-                          {isRsvped ? "RSVP'd ✓" : "RSVP"}{" "}
-                          <span className="ml-0.5 opacity-90 font-normal">({currentRsvps})</span>
-                        </button>
+                        {isRsvpOpen(event.eventDate) ? (
+                          <button
+                            onClick={() => toggleRsvp(event.id, event.rsvpCount)}
+                            disabled={pendingRsvps[event.id]}
+                            aria-pressed={isRsvped}
+                            aria-label={`${isRsvped ? "Cancel RSVP for" : "RSVP to"} event at ${event.venue}`}
+                            className={`flex items-center gap-1.5 text-[11px] font-label-bold px-3 py-1.5 rounded-full transition-all border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                              isRsvped
+                                ? "bg-primary text-on-primary border-primary"
+                                : "bg-surface-container-lowest text-primary border-outline-variant hover:bg-surface-container-low"
+                            }`}
+                          >
+                            <Icon name={isRsvped ? "check_circle" : "how_to_reg"} className={`text-[15px] ${isRsvped ? "icon-fill" : ""}`} />
+                            {isRsvped ? "RSVP'd" : "RSVP"}
+                            <span className="ml-0.5 opacity-90 font-normal">({currentRsvps})</span>
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-medium text-on-surface-variant">
+                            Event Concluded · {currentRsvps} Attending
+                          </span>
+                        )}
                       </div>
                     )}
 
@@ -1239,7 +1212,7 @@ export default function HomePage() {
                     )}
 
                     {/* Action Bar: Comment | Share */}
-                    <div className="border-t border-outline-variant pt-stack-sm flex items-center justify-between">
+                    <div className="border-t border-outline-variant pt-stack-sm flex flex-wrap items-center justify-between gap-1">
                       <button
                         onClick={() => toggleComments(post.id)}
                         aria-label={`Comment on post. Currently ${currentCommentCount} comments.`}
@@ -1249,9 +1222,7 @@ export default function HomePage() {
                             : "text-on-surface-variant hover:text-primary hover:bg-surface-container-low"
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[18px]">
-                          chat_bubble_outline
-                        </span>{" "}
+                        <Icon name="chat_bubble_outline" className="text-[18px]" />{" "}
                         Comment{" "}
                         <span className="font-body-sm font-normal ml-0.5">
                           {currentCommentCount}
@@ -1263,9 +1234,7 @@ export default function HomePage() {
                         aria-label="Copy direct link to post"
                         className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-label-bold text-xs py-1.5 px-3 rounded hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
-                        <span className="material-symbols-outlined text-[18px]">
-                          {copiedPostId === post.id ? "check" : "share"}
-                        </span>{" "}
+                        <Icon name={copiedPostId === post.id ? "check" : "share"} className="text-[18px]" />{" "}
                         {copiedPostId === post.id ? "Link Copied!" : "Share"}
                       </button>
                     </div>
@@ -1354,7 +1323,7 @@ export default function HomePage() {
                             aria-label="Submit comment"
                             className="px-3.5 py-1.5 bg-primary text-on-primary font-label-bold text-xs rounded-full disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-container transition-all flex items-center gap-1 shadow-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
-                            <span className="material-symbols-outlined text-[14px]">send</span>
+                            <Icon name="send" className="text-[14px]" />
                             Comment
                           </button>
                         </form>
@@ -1371,7 +1340,7 @@ export default function HomePage() {
             <div className="bg-surface-container-lowest border border-outline-variant rounded p-stack-md">
               <div className="flex items-center justify-between border-b border-outline-variant pb-2 mb-3">
                 <h3 className="font-headline-md text-body-lg text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">event</span>
+                  <Icon name="event" className="text-primary" />
                   Upcoming Events
                 </h3>
                 <Link
@@ -1404,11 +1373,11 @@ export default function HomePage() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-label-bold text-on-surface truncate">
+                          <h4 className="font-label-bold text-on-surface leading-snug line-clamp-2 break-words">
                             {ev.post.title}
                           </h4>
-                          <span className="font-body-sm text-on-surface-variant text-[11px] font-medium block truncate">
-                            {ev.venue} • {evDate.time}
+                          <span className="font-body-sm text-on-surface-variant text-[11px] font-medium block break-words">
+                            {ev.venue} <span className="whitespace-nowrap">• {evDate.time}</span>
                           </span>
                         </div>
                       </Link>

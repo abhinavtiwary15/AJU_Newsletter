@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -155,12 +156,8 @@ export default function ForgotPasswordClient() {
                     marginBottom: "16px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "28px", color: "#2e7d32" }}
-                  >
-                    mail
-                  </span>
+                  <Icon name="mail"
+                    style={{ fontSize: "28px", color: "#2e7d32" }} />
                 </div>
                 <h3
                   style={{
@@ -236,12 +233,8 @@ export default function ForgotPasswordClient() {
                       gap: "8px",
                     }}
                   >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "18px", flexShrink: 0 }}
-                    >
-                      error
-                    </span>
+                    <Icon name="error"
+                      style={{ fontSize: "18px", flexShrink: 0 }} />
                     <span>{validationError}</span>
                   </div>
                 )}
@@ -265,8 +258,7 @@ export default function ForgotPasswordClient() {
                       Institutional Email
                     </label>
                     <div style={{ position: "relative" }}>
-                      <span
-                        className="material-symbols-outlined"
+                      <Icon name="mail"
                         aria-hidden
                         style={{
                           position: "absolute",
@@ -276,10 +268,7 @@ export default function ForgotPasswordClient() {
                           color: "#44474e",
                           opacity: 0.7,
                           fontSize: "20px",
-                        }}
-                      >
-                        mail
-                      </span>
+                        }} />
                       <input
                         id="forgot-email"
                         type="email"
@@ -359,12 +348,8 @@ export default function ForgotPasswordClient() {
                       </>
                     ) : (
                       <>
-                        <span
-                          className="material-symbols-outlined"
-                          style={{ fontSize: "18px" }}
-                        >
-                          send
-                        </span>
+                        <Icon name="send"
+                          style={{ fontSize: "18px" }} />
                         Send Reset Link
                       </>
                     )}

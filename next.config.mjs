@@ -1,3 +1,5 @@
+import { imageSourceHosts } from "./lib/image-policy.mjs";
+
 function validateStartupEnv() {
   const missing = [];
   const requiredAlways = ["DATABASE_URL", "NEXTAUTH_SECRET", "NEXTAUTH_URL"];
@@ -47,9 +49,9 @@ validateStartupEnv();
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com data:;
-  img-src 'self' blob: data: https://*.public.blob.vercel-storage.com https://*.vercel-storage.com;
+  style-src 'self' 'unsafe-inline';
+  font-src 'self' data:;
+  img-src 'self' blob: data: ${imageSourceHosts.map((host) => `https://${host}`).join(" ")};
   connect-src 'self' https://*.vercel-storage.com https://*.upstash.io;
   frame-ancestors 'none';
   object-src 'none';

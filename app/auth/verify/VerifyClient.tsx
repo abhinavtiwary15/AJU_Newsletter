@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Icon from "@/components/Icon";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -8,6 +9,11 @@ export default function VerifyClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get("token");
+  const deliveryPending = !token && searchParams.get("delivery") === "pending";
+  const verificationRequest = useRef<{
+    token: string;
+    result: Promise<{ ok: boolean; message?: string; error?: string }>;
+  }>(null);
 
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     token ? "loading" : "error"
@@ -15,7 +21,9 @@ export default function VerifyClient() {
   const [message, setMessage] = useState<string>(
     token
       ? "Verifying your institutional email address..."
-      : "No verification token provided. Please click the link received in your email."
+      : deliveryPending
+        ? "Your account is pending verification. We couldn't send the email. Enter your university email below to resend it. If prompted, wait one minute before trying again."
+        : "No verification token provided. Please click the link received in your email."
   );
 
   // Resend state if token is expired/invalid
@@ -33,17 +41,23 @@ export default function VerifyClient() {
 
     async function verify() {
       try {
-        const res = await fetch("/api/auth/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
-
-        const data = await res.json();
-
-        if (!isMounted) return;
-
-        if (res.ok) {
+        // The replayed effect subscribes to the same single-use request.
+        if (verificationRequest.current?.token !== token && token) {
+          verificationRequest.current = {
+            token,
+            result: fetch("/api/auth/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token }),
+            }).then(async (res) => {
+              const { message, error } = await res.json();
+              return { ok: res.ok, message, error };
+            }),
+          };
+        }
+        const data = await verificationRequest.current?.result;
+        if (!isMounted || !data) return;
+        if (data.ok) {
           setStatus("success");
           setMessage(
             data.message || "Your email has been verified successfully!"
@@ -262,12 +276,8 @@ export default function VerifyClient() {
                     marginBottom: "16px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "28px", color: "#2e7d32" }}
-                  >
-                    check_circle
-                  </span>
+                  <Icon name="check_circle"
+                    style={{ fontSize: "28px", color: "#2e7d32" }} />
                 </div>
                 <h3
                   style={{
@@ -310,12 +320,8 @@ export default function VerifyClient() {
                     gap: "8px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ fontSize: "18px" }}
-                  >
-                    login
-                  </span>
+                  <Icon name="login"
+                    style={{ fontSize: "18px" }} />
                   Proceed to Sign In
                 </button>
               </div>
@@ -339,19 +345,15 @@ export default function VerifyClient() {
                     gap: "8px",
                   }}
                 >
-                  <span
-                    className="material-symbols-outlined"
+                  <Icon name="error"
                     style={{
                       fontSize: "18px",
                       flexShrink: 0,
                       marginTop: "1px",
-                    }}
-                  >
-                    error
-                  </span>
+                    }} />
                   <div>
                     <strong style={{ display: "block", marginBottom: "2px" }}>
-                      Verification Failed
+                      {deliveryPending ? "Verification Pending" : "Verification Failed"}
                     </strong>
                     <span>{message}</span>
                   </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -102,8 +103,11 @@ export default function SignUpClient({
           return;
         }
 
-        // On success redirect to /auth/signin with ?registered=true
-        router.push("/auth/signin?registered=true");
+        router.push(
+          data.verificationEmailSent === false
+            ? "/auth/verify?delivery=pending"
+            : "/auth/signin?registered=true"
+        );
       } catch (err) {
         console.error("Registration error:", err);
         setErrorMsg("An unexpected network error occurred. Please try again.");
@@ -229,12 +233,8 @@ export default function SignUpClient({
                   gap: "8px",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: "18px", flexShrink: 0, marginTop: "1px" }}
-                >
-                  error
-                </span>
+                <Icon name="error"
+                  style={{ fontSize: "18px", flexShrink: 0, marginTop: "1px" }} />
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -452,12 +452,8 @@ export default function SignUpClient({
                       alignItems: "center",
                     }}
                   >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontSize: "18px" }}
-                    >
-                      {showPassword ? "visibility_off" : "visibility"}
-                    </span>
+                    <Icon name={showPassword ? "visibility_off" : "visibility"}
+                      style={{ fontSize: "18px" }} />
                   </button>
                 </div>
               </div>
@@ -557,13 +553,9 @@ export default function SignUpClient({
                   </>
                 ) : (
                   <>
-                    <span
-                      className="material-symbols-outlined"
+                    <Icon name="person_add"
                       aria-hidden
-                      style={{ fontSize: "18px" }}
-                    >
-                      person_add
-                    </span>
+                      style={{ fontSize: "18px" }} />
                     Create Account
                   </>
                 )}

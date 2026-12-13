@@ -1,10 +1,12 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
+import { isRsvpOpen } from "@/lib/events";
 
 interface EventAuthor {
   id: string;
@@ -37,10 +39,8 @@ interface EventRecord {
   eventDate: string;
   venue: string;
   post: EventPost;
-  rsvps: { userId: string }[];
-  _count: {
-    rsvps: number;
-  };
+  rsvped: boolean;
+  rsvpCount: number;
 }
 
 export default function DedicatedEventsPage() {
@@ -58,6 +58,7 @@ export default function DedicatedEventsPage() {
   // User RSVP Tracking State
   const [userRsvps, setUserRsvps] = useState<Record<number, boolean>>({});
   const [rsvpCounts, setRsvpCounts] = useState<Record<number, number>>({});
+  const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
   const currentUserId = session?.user?.id || "";
 
@@ -94,10 +95,8 @@ export default function DedicatedEventsPage() {
         const countState: Record<number, number> = {};
 
         [...upcoming, ...past].forEach((ev) => {
-          countState[ev.id] = ev._count?.rsvps || 0;
-          if (currentUserId && ev.rsvps?.some((r) => r.userId === currentUserId)) {
-            rsvpState[ev.id] = true;
-          }
+          countState[ev.id] = ev.rsvpCount;
+          rsvpState[ev.id] = ev.rsvped;
         });
 
         setUserRsvps(rsvpState);
@@ -114,37 +113,23 @@ export default function DedicatedEventsPage() {
   }, [selectedDepartmentId, currentUserId]);
 
   const handleRsvpToggle = async (eventId: number) => {
+    if (pendingRsvps[eventId]) return;
+    setPendingRsvps((prev) => ({ ...prev, [eventId]: true }));
+    setErrorMessage(null);
     try {
-      // Optimistic update
-      const currentlyRsvped = !!userRsvps[eventId];
-      setUserRsvps((prev) => ({ ...prev, [eventId]: !currentlyRsvped }));
-      setRsvpCounts((prev) => ({
-        ...prev,
-        [eventId]: (prev[eventId] || 0) + (currentlyRsvped ? -1 : 1),
-      }));
-
       const res = await fetch(`/api/events/${eventId}/rsvp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
 
-      if (!res.ok) {
-        // Revert on error
-        setUserRsvps((prev) => ({ ...prev, [eventId]: currentlyRsvped }));
-        setRsvpCounts((prev) => ({
-          ...prev,
-          [eventId]: (prev[eventId] || 0) + (currentlyRsvped ? 1 : -1),
-        }));
-        const errData = await res.json().catch(() => ({}));
-        setErrorMessage(errData.error || "Failed to update RSVP. Please try again.");
-        return;
-      }
-
       const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Failed to update RSVP. Please try again.");
       setUserRsvps((prev) => ({ ...prev, [eventId]: result.rsvped }));
       setRsvpCounts((prev) => ({ ...prev, [eventId]: result.rsvpCount }));
     } catch (err) {
-      console.error("RSVP error:", err);
+      setErrorMessage(err instanceof Error ? err.message : "Could not update RSVP. Please try again.");
+    } finally {
+      setPendingRsvps((prev) => ({ ...prev, [eventId]: false }));
     }
   };
 
@@ -178,7 +163,7 @@ export default function DedicatedEventsPage() {
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="material-symbols-outlined text-[24px] text-tertiary">calendar_month</span>
+              <Icon name="calendar_month" className="text-[24px] text-tertiary" />
               <h1 className="font-headline-md text-xl md:text-2xl font-bold text-on-surface">
                 Campus Engineering & IT Events
               </h1>
@@ -192,7 +177,7 @@ export default function DedicatedEventsPage() {
             href="/posts/create"
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-label-bold text-xs bg-tertiary text-on-tertiary hover:bg-tertiary-container transition-all shadow-sm self-start md:self-auto"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
+            <Icon name="add" className="text-[18px]" />
             Submit Event Post
           </Link>
         </div>
@@ -200,7 +185,7 @@ export default function DedicatedEventsPage() {
         {/* Error Banner */}
         {errorMessage && (
           <div className="mb-6 p-4 bg-error-container text-on-error-container border border-error/30 rounded-lg text-xs font-semibold flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <Icon name="error" className="text-[18px]" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -217,7 +202,7 @@ export default function DedicatedEventsPage() {
                   : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-highest border border-outline-variant"
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">upcoming</span>
+              <Icon name="upcoming" className="text-[16px]" />
               Upcoming Events ({upcomingEvents.length})
             </button>
 
@@ -229,14 +214,14 @@ export default function DedicatedEventsPage() {
                   : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-highest border border-outline-variant"
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">history</span>
+              <Icon name="history" className="text-[16px]" />
               Past Events ({pastEvents.length})
             </button>
           </div>
 
           {/* Department Filter Dropdown */}
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            <span className="material-symbols-outlined text-[18px] text-on-surface-variant">domain</span>
+            <Icon name="domain" className="text-[18px] text-on-surface-variant" />
             <select
               value={selectedDepartmentId}
               onChange={(e) => setSelectedDepartmentId(e.target.value)}
@@ -268,9 +253,7 @@ export default function DedicatedEventsPage() {
           </div>
         ) : activeEventsList.length === 0 ? (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">
-              event_busy
-            </span>
+            <Icon name="event_busy" className="text-[48px] text-on-surface-variant/40" />
             <h3 className="text-base font-bold text-on-surface">
               No {eventTab.toLowerCase()} events found
             </h3>
@@ -286,7 +269,7 @@ export default function DedicatedEventsPage() {
               const dateInfo = formatEventDateParts(eventRec.eventDate);
               const post = eventRec.post;
               const isRsvped = !!userRsvps[eventRec.id];
-              const count = rsvpCounts[eventRec.id] ?? (eventRec._count?.rsvps || 0);
+              const count = rsvpCounts[eventRec.id] ?? eventRec.rsvpCount;
 
               return (
                 <article
@@ -334,11 +317,11 @@ export default function DedicatedEventsPage() {
                     {/* Event Venue & Time details */}
                     <div className="p-3 bg-surface-container-low border border-outline-variant/60 rounded-lg flex flex-col gap-1.5 text-xs text-on-surface-variant">
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-tertiary">schedule</span>
+                        <Icon name="schedule" className="text-[16px] text-tertiary" />
                         <span>{dateInfo.fullDate} at {dateInfo.time}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[16px] text-tertiary">location_on</span>
+                        <Icon name="location_on" className="text-[16px] text-tertiary" />
                         <span>{eventRec.venue}</span>
                       </div>
                     </div>
@@ -347,22 +330,22 @@ export default function DedicatedEventsPage() {
                   {/* Actions Bar: RSVP Button + Count */}
                   <div className="flex items-center justify-between border-t border-outline-variant/60 pt-3 mt-1">
                     <span className="text-xs font-label-bold text-on-surface flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[16px] text-tertiary">group</span>
+                      <Icon name="group" className="text-[16px] text-tertiary" />
                       {count} Attending
                     </span>
 
-                    {eventTab === "UPCOMING" ? (
+                    {eventTab === "UPCOMING" && isRsvpOpen(eventRec.eventDate) ? (
                       <button
                         onClick={() => handleRsvpToggle(eventRec.id)}
+                        disabled={pendingRsvps[eventRec.id]}
+                        aria-pressed={isRsvped}
                         className={`px-4 py-1.5 rounded-full text-xs font-label-bold transition-all shadow-sm flex items-center gap-1.5 ${
                           isRsvped
                             ? "bg-tertiary text-on-tertiary font-semibold"
                             : "border border-tertiary text-tertiary hover:bg-tertiary-container/40"
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[16px]">
-                          {isRsvped ? "event_available" : "event"}
-                        </span>
+                        <Icon name={isRsvped ? "event_available" : "event"} className="text-[16px]" />
                         {isRsvped ? "Attending (RSVP'd)" : "RSVP Now"}
                       </button>
                     ) : (

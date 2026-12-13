@@ -118,13 +118,25 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Create verification token and send email
-    const rawToken = await createVerificationToken(newUser.id);
-    await sendVerificationEmail(newUser.email, rawToken);
+    try {
+      const rawToken = await createVerificationToken(newUser.id);
+      await sendVerificationEmail(newUser.email, rawToken);
+    } catch (err) {
+      console.error("Could not send signup verification email:", err);
+      return NextResponse.json(
+        {
+          success: true,
+          verificationEmailSent: false,
+          message: "Your account is pending verification. We couldn't send the verification email. Use Resend Verification Email to try again.",
+        },
+        { status: 201 }
+      );
+    }
 
     return NextResponse.json(
       {
         success: true,
+        verificationEmailSent: true,
         message: "Account created successfully. Please check your email to verify your account before signing in.",
       },
       { status: 201 }

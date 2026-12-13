@@ -57,7 +57,7 @@ SMTP_PASS="smtp-password"
 SMTP_FROM="no-reply@arkajainuniversity.ac.in"
 
 # ── Vercel Blob Storage (Image Uploads) ──────────────────────────────────
-# Optional fallback to local /public/uploads/ if unset in development
+# Required to enable uploads in production. Development can use /public/uploads/.
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_token"
 ```
 
@@ -151,7 +151,7 @@ Once the first administrator is established:
 
 - **Viewport Optimized**: Specifically designed and verified for phone screens down to 375px width.
 - **Consistent Navigation**:
-  - **Desktop / Tablet**: Top `AppHeader` with brand logo, notifications badge counter, and user profile avatar menu.
+  - **Desktop / Tablet**: Top `AppHeader` with brand logo, a link to Notifications, and a user profile menu.
   - **Mobile (< 768px)**: Exact 4-tab fixed bottom navigation bar:
     1. **Home** (`/`)
     2. **Post** (`/posts/create`)
@@ -163,15 +163,20 @@ Once the first administrator is established:
 
 ## 7. Development & Verification Commands
 
+Use Node.js 24.x for local development and for the build and runtime on Vercel.
+
 ```bash
 # Start development server
 npm run dev
 
 # Run static type checking (zero errors required)
-npx tsc --noEmit
+npm run typecheck
 
 # Run ESLint validation
 npm run lint
+
+# PostgreSQL regression test. Set TEST_DATABASE_URL to a disposable database first.
+npm run test:integration
 
 # Build production bundle
 npm run build
