@@ -167,6 +167,7 @@ export default function HomePage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("message") === "pending" || params.get("submitted") === "true") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the browser URL after hydration.
         setPendingNotice("Your post has been submitted successfully and is pending department approval before appearing in the public feed.");
       }
     }

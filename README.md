@@ -163,12 +163,14 @@ Once the first administrator is established:
 
 ## 7. Development & Verification Commands
 
+Use Node.js 24.x for local development and for the build and runtime on Vercel.
+
 ```bash
 # Start development server
 npm run dev
 
 # Run static type checking (zero errors required)
-npx tsc --noEmit
+npm run typecheck
 
 # Run ESLint validation
 npm run lint

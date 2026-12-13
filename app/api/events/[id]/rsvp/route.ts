@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -28,8 +28,9 @@ export async function POST(
 
     const userId = user.id;
 
-    const eventId = parseInt(params.id, 10);
-    if (!/^\d+$/.test(params.id) || eventId < 1 || eventId > 2_147_483_647) {
+    const { id } = await params;
+    const eventId = parseInt(id, 10);
+    if (!/^\d+$/.test(id) || eventId < 1 || eventId > 2_147_483_647) {
       return NextResponse.json({ error: "Invalid event ID" }, { status: 400 });
     }
 

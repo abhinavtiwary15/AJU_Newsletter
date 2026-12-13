@@ -13,7 +13,7 @@ const roleSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -45,7 +45,7 @@ export async function PATCH(
     }
 
     const { role: newRole } = result.data;
-    const targetUserId = params.id;
+    const { id: targetUserId } = await params;
 
     const updatedUser = await prisma.user.update({
       where: { id: targetUserId },

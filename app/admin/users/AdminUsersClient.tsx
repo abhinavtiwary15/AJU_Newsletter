@@ -92,6 +92,7 @@ export default function AdminUsersClient({
   }, [page, activeSearch]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Show the loading state when the list request starts.
     loadUsers();
   }, [loadUsers]);
 

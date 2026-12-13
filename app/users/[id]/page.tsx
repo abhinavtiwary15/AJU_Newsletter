@@ -1,14 +1,13 @@
-"use client";
-
 import Icon from "@/components/Icon";
 import { Suspense } from "react";
 import { ProfileView } from "@/components/ProfileView";
 
-export default function UserPublicProfilePage({
+export default async function UserPublicProfilePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   return (
     <Suspense
       fallback={
@@ -20,7 +19,7 @@ export default function UserPublicProfilePage({
         </div>
       }
     >
-      <ProfileView forcedUserId={params.id} allowEmail={false} />
+      <ProfileView forcedUserId={id} allowEmail={false} />
     </Suspense>
   );
 }

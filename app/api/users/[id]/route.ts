@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const rawId = params.id;
+    const { id: rawId } = await params;
     if (!rawId) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
     }

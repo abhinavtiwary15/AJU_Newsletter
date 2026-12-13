@@ -4,7 +4,7 @@ import Icon from "@/components/Icon";
 import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession } from "next-auth/react";
+import { getSession, signOut } from "next-auth/react";
 
 export default function ResetPasswordClient() {
   const searchParams = useSearchParams();
@@ -63,7 +63,12 @@ export default function ResetPasswordClient() {
         );
       } else {
         setSuccess(true);
-        void getSession();
+        // Clear the invalidated cookie and broadcast a sign-out to other tabs.
+        void getSession({ broadcast: false })
+          .then((session) => {
+            if (!session) return signOut({ redirect: false });
+          })
+          .catch((error) => console.error("Could not refresh the session after password reset:", error));
       }
     } catch {
       setErrorMsg("A network error occurred. Please try again.");

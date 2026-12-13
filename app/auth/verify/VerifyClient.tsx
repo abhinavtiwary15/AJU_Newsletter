@@ -13,7 +13,7 @@ export default function VerifyClient() {
   const verificationRequest = useRef<{
     token: string;
     result: Promise<{ ok: boolean; message?: string; error?: string }>;
-  }>();
+  }>(null);
 
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     token ? "loading" : "error"
