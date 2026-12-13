@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { PostStatus, PostType } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -69,10 +70,17 @@ export async function GET(
       (sessionEmail && sessionEmail === user.email)
     );
 
-    // Email address is private and exposed ONLY to the account owner themselves
+    const approvedAchievements = isOwner
+      ? await prisma.post.count({
+          where: { authorId: user.id, type: PostType.ACHIEVEMENT, status: PostStatus.APPROVED },
+        })
+      : undefined;
+
+    // Profile activity and email are provided to the account owner.
     const sanitizedUser = {
       ...user,
       email: isOwner ? user.email : null,
+      approvedAchievements,
     };
 
     return NextResponse.json(sanitizedUser);

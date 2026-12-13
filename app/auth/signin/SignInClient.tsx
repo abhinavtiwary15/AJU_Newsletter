@@ -186,8 +186,8 @@ export default function SignInClient({
         aria-hidden
       >
         <div
-          className="absolute inset-0 backdrop-blur-sm"
-          style={{ background: "rgba(248,249,250,0.82)" }}
+          className="absolute inset-0 backdrop-blur-[2px]"
+          style={{ background: "rgba(248,249,250,0.72)" }}
         />
       </div>
 
@@ -249,18 +249,7 @@ export default function SignInClient({
               </span>
             </div>
 
-            <p
-              style={{
-                fontSize: "12px",
-                fontWeight: 600,
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
-                color: "#44474e",
-                marginTop: "4px",
-              }}
-            >
-              Engineering &amp; IT Secure Portal
-            </p>
+            <h1 className="mt-1 text-lg font-bold text-primary">AJU Newsletter</h1>
           </header>
 
           {/* Card Body */}

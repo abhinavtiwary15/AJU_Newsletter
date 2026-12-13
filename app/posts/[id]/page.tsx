@@ -196,7 +196,7 @@ export default function PostDetailPage() {
             </Link>
           </div>
         ) : (
-          <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+          <article className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm flex flex-col gap-4 sm:gap-6">
             {/* Header Badges: Type & Announcement Flag */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
@@ -300,7 +300,7 @@ export default function PostDetailPage() {
             )}
 
             {/* Description Body */}
-            <div className="text-sm text-on-surface leading-relaxed whitespace-pre-line pt-2">
+            <div className="text-sm text-on-surface leading-relaxed whitespace-pre-line sm:pt-2">
               {post.description}
             </div>
 

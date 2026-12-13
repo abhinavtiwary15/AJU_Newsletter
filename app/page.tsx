@@ -179,6 +179,26 @@ export default function HomePage() {
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
   const currentUserId = session?.user?.id || "";
+  const [achievementTotal, setAchievementTotal] = useState<{ userId: string; count: number } | null>(null);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    const controller = new AbortController();
+    fetch("/api/users/me", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load approved achievements.");
+        const profile: { id: string; approvedAchievements?: number } = await response.json();
+        if (profile.id === currentUserId && typeof profile.approvedAchievements === "number") {
+          setAchievementTotal({ userId: profile.id, count: profile.approvedAchievements });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error);
+      });
+
+    return () => controller.abort();
+  }, [currentUserId]);
 
   useEffect(() => {
     fetch("/api/departments")
@@ -698,7 +718,7 @@ export default function HomePage() {
                       Approved Achievements
                     </span>
                     <span className="font-label-bold text-primary font-semibold">
-                      {posts.filter((p) => p.type === "ACHIEVEMENT").length}
+                      {achievementTotal?.userId === currentUserId ? achievementTotal.count : "—"}
                     </span>
                   </div>
                   <div className="flex justify-between items-center text-on-surface-variant hover:bg-surface-container-low p-1.5 rounded transition-colors">
@@ -710,43 +730,6 @@ export default function HomePage() {
                       {rsvpedEventIds.size}
                     </span>
                   </div>
-                </div>
-              </div>
-
-              {/* Quick Navigation Card */}
-              <div className="bg-surface-container-lowest border border-outline-variant rounded p-stack-md">
-                <h3 className="font-headline-md text-[11px] font-semibold text-on-surface-variant border-b border-outline-variant pb-2 mb-2.5 uppercase tracking-wider">
-                  Quick Navigation
-                </h3>
-                <div className="flex flex-col gap-1 text-xs font-label-bold">
-                  <Link
-                    href="/events"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Icon name="calendar_month" className="text-[18px]" />{" "}
-                    Campus Schedule
-                  </Link>
-                  <Link
-                    href="/posts/create"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Icon name="add_box" className="text-[18px]" />{" "}
-                    Submit Post
-                  </Link>
-                  <Link
-                    href="/notifications"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Icon name="notifications" className="text-[18px]" />{" "}
-                    Notifications
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low p-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <Icon name="account_circle" className="text-[18px]" />{" "}
-                    My Profile
-                  </Link>
                 </div>
               </div>
             </div>
@@ -795,8 +778,8 @@ export default function HomePage() {
             )}
 
             {/* Filter Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 filter-tabs pb-1">
-              <div className="flex overflow-x-auto gap-2" role="tablist" aria-label="Filter posts by category">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter posts by category">
                 {TABS.map((tab) => {
                   const isActive = activeTab === tab.value;
                   return (

@@ -41,15 +41,6 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     transform: translateY(-1px);
   }
-
-  /* Scrollbar hiding for horizontal filter tabs */
-  .filter-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .filter-tabs {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
 }
 
 
