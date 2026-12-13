@@ -777,6 +777,10 @@ export default function HomePage() {
               </div>
             )}
 
+            <h1 className="font-headline-md text-xl sm:text-2xl font-bold text-primary">
+              AJU Newsletter
+            </h1>
+
             {/* Filter Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter posts by category">
@@ -1125,7 +1129,7 @@ export default function HomePage() {
                           </span>
                         )}
                         {post.department && (
-                          <span className="bg-primary-container text-on-primary-container font-label-bold text-[10px] px-2 py-0.5 rounded shadow-sm">
+                          <span className="bg-primary-container text-on-primary font-label-bold text-[10px] px-2 py-0.5 rounded shadow-sm">
                             {post.department.name}
                           </span>
                         )}
@@ -1136,9 +1140,9 @@ export default function HomePage() {
                     <div className="font-body-md text-on-surface mb-stack-md pt-1 break-words">
                       {/* Title renders FIRST as bold heading and links to detail page */}
                       {post.title && (
-                        <h4 className="font-headline-md text-base text-on-surface font-semibold mb-1.5 hover:text-primary transition-colors">
+                        <h2 className="font-headline-md text-base text-on-surface font-bold mb-1.5 hover:text-primary transition-colors">
                           <Link href={`/posts/${post.id}`}>{post.title}</Link>
-                        </h4>
+                        </h2>
                       )}
 
                       {/* Description/Body text renders SECOND */}
@@ -1369,11 +1373,11 @@ export default function HomePage() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-label-bold text-on-surface truncate">
+                          <h4 className="font-label-bold text-on-surface leading-snug line-clamp-2 break-words">
                             {ev.post.title}
                           </h4>
-                          <span className="font-body-sm text-on-surface-variant text-[11px] font-medium block truncate">
-                            {ev.venue} • {evDate.time}
+                          <span className="font-body-sm text-on-surface-variant text-[11px] font-medium block break-words">
+                            {ev.venue} <span className="whitespace-nowrap">• {evDate.time}</span>
                           </span>
                         </div>
                       </Link>

@@ -4,7 +4,7 @@ import "./globals.css";
 import AuthProvider from "./providers";
 
 export const metadata: Metadata = {
-  title: "AJU Portal",
+  title: "AJU Newsletter",
   description: "Faculty & Student Portal — Arka Jain University",
 };
 
